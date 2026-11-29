@@ -1,3 +1,9 @@
+2026/12/xx Release 5.0.1
+
+- Tests for `CodeSystem/$lookup` on the internal terminology server: it answers with HTTP 404 "HAPI-0436: Resource null
+  is not known", and the validator of org.hl7.fhir.core 7 calls it for Observations with a LOINC code
+  ([#710](https://github.com/ahdis/matchbox/issues/710)); the tests fail until this is fixed
+
 2026/11/xx Release 5.0.0
 
 matchbox 5 is based on Spring Boot 4, HAPI FHIR 9 and org.hl7.fhir.core 7. The main changes since 4.1.21 are listed

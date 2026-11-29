@@ -785,6 +785,84 @@ class MatchboxApiR4Test {
 		assertEquals(200, response.statusCode());
 	}
 
+	/**
+	 * The internal terminology server declares {@code CodeSystem/$lookup}, but the operation returns {@code null}:
+	 * HAPI answers with HTTP 404 "HAPI-0436: Resource null is not known" and logs "Failure during REST processing".
+	 * The validator of org.hl7.fhir.core 7 calls {@code $lookup} for the properties of LOINC and SNOMED CT codes
+	 * ({@code BaseWorkerContext.lookupProperties}), see {@link #validateObservationWithLoincCodeLooksUpOnInternalTxServer()}
+	 * (https://github.com/ahdis/matchbox/issues/710).
+	 *
+	 * Expected: an answer that says what the server knows about the code (a Parameters resource, or an
+	 * OperationOutcome that the code system or the operation isn't supported), not the failure of a provider.
+	 */
+	@Test
+	void lookupOnInternalTxServer() throws Exception {
+		final String parametersJson = """
+			{
+			  "resourceType": "Parameters",
+			  "parameter": [
+			    { "name": "system", "valueUri": "http://loinc.org" },
+			    { "name": "code", "valueCode": "718-7" },
+			    { "name": "property", "valueCode": "SCALE_TYP" }
+			  ]
+			}
+			""";
+
+		final HttpRequest request = HttpRequest.newBuilder(
+				new URI(TARGET_SERVER + "/tx/CodeSystem/$lookup"))
+			.POST(HttpRequest.BodyPublishers.ofString(parametersJson))
+			.header("Content-Type", "application/fhir+json")
+			.header("Accept", "application/fhir+json")
+			.build();
+
+		final var response = this.httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+		log.debug("$lookup response status: {}, body: {}", response.statusCode(), response.body());
+
+		assertFalse(response.body().contains("HAPI-0436"),
+						"HTTP " + response.statusCode() + ": " + response.body());
+	}
+
+	/**
+	 * Validating an Observation with a LOINC code and a value makes the validator ask the terminology server for the
+	 * properties of the code ({@code LoincObservationRules.lookup}, new in org.hl7.fhir.core 7). With the internal
+	 * terminology server this request fails (see {@link #lookupOnInternalTxServer()}), and the server log gets a
+	 * warning "Failure during REST processing: ... HAPI-0436: Resource null is not known" for the first validation of
+	 * each code. The validation result isn't affected: the validator treats the 404 as "code unknown".
+	 */
+	@Test
+	void validateObservationWithLoincCodeLooksUpOnInternalTxServer() {
+		final String observation = """
+			{
+			  "resourceType": "Observation",
+			  "status": "final",
+			  "code": {
+			    "coding": [ { "system": "http://loinc.org", "code": "2339-0", "display": "Glucose [Mass/volume] in Blood" } ]
+			  },
+			  "valueQuantity": { "value": 95, "unit": "mg/dL", "system": "http://unitsofmeasure.org", "code": "mg/dL" }
+			}
+			""";
+
+		final ch.qos.logback.classic.Logger restFailures = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory
+			.getLogger(ca.uhn.fhir.rest.server.interceptor.ExceptionHandlingInterceptor.class);
+		final var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+		appender.start();
+		restFailures.addAppender(appender);
+		final IBaseOperationOutcome operationOutcome;
+		try {
+			operationOutcome = this.validationClient.validate(observation,
+																			  "http://hl7.org/fhir/StructureDefinition/Observation");
+		} finally {
+			restFailures.detachAppender(appender);
+		}
+		assertEquals(TARGET_SERVER + "/tx", getTxServer(operationOutcome));
+		assertEquals(0, getValidationFailures((OperationOutcome) operationOutcome));
+
+		final List<String> failures = appender.list.stream()
+			.map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+			.toList();
+		assertTrue(failures.isEmpty(), "requests to the internal terminology server failed: " + failures);
+	}
+
 	private static final String PROFILE_DOCUMENT_BUNDLE_A =
 		"http://matchbox.health/ig/test/r4/StructureDefinition/document-bundleA";
 	private static final String PROFILE_DOCUMENT_BUNDLE_B =
