@@ -5,7 +5,8 @@ matchbox-server provides test services for the
 since ITB 1.30.0. The services follow the contract of the ITB services of the HL7 validator
 ([hapifhir/org.hl7.fhir.core#2615](https://github.com/hapifhir/org.hl7.fhir.core/pull/2615)): the same service names,
 input names and reports, so that a test case written for the HL7 validator runs against Matchbox with only the address
-changed. See [Integrate with ITB](../how-to/integrate-itb.md) to use them in ITB.
+changed. Matchbox deviates from this contract in one point, the answer to an
+[invalid request](#invalid-requests). See [Integrate with ITB](../how-to/integrate-itb.md) to use them in ITB.
 
 ## Endpoints
 
@@ -28,7 +29,7 @@ gets an id.
 |--------------------------|----------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `contentToValidate`      | yes      | The FHIR resource to validate, in JSON or XML.                                                                                                                                                    |
 | `contentType`            | no       | `application/fhir+json` or `application/fhir+xml`. Detected from the content if missing.                                                                                                          |
-| `profiles`               | no       | One profile, `canonical` or `canonical\|version`; the version selects the version of the implementation guide. Defaults to the first `meta.profile` of the resource, then to the base profile of its resource type. Matchbox validates against one profile per call: more than one gives HTTP 400. |
+| `profiles`               | no       | One profile, `canonical` or `canonical\|version`; the version selects the version of the implementation guide. Defaults to the first `meta.profile` of the resource, then to the base profile of its resource type. Matchbox validates against one profile per call: more than one is an [invalid request](#invalid-requests). |
 | `failOn`                 | no       | The severity from which the result is `FAILURE`: `error` (default), `warning` or `information`.                                                                                                   |
 | `includeContentInReport` | no       | Whether the validated content is added to the context of the report (default `true`).                                                                                                            |
 | `bpWarnings`             | no       | The level of the best practice warnings: `Ignore`, `Hint`, `Warning` or `Error`.                                                                                                                  |
@@ -60,9 +61,8 @@ The report (TAR) contains:
 
 ### Errors
 
-An invalid request (a missing `contentToValidate`, a `URI` embedding, more than one profile, …) gives HTTP 400 with
-`{"error": "..."}`. A validation that can't be done, e.g. for an unknown profile, gives a report with the result
-`FAILURE`.
+A validation that can't be done, e.g. for an unknown profile, gives a report with the result `FAILURE`, and so does
+an [invalid request](#invalid-requests) (a missing `contentToValidate`, a `URI` embedding, more than one profile, …).
 
 ## Processing service `FHIRPathProcessor` {: #fhirpath}
 
@@ -72,7 +72,7 @@ An invalid request (a missing `contentToValidate`, a `URI` embedding, more than 
 
 `evaluate` uses the engine of the FHIR version of the server, without an implementation guide. The `result` is text:
 `true` or `false` for a boolean, the values of a collection separated by a comma, and an empty text for an empty
-collection. An expression or a content that can't be parsed gives HTTP 400 with `{"error": "..."}`.
+collection. An expression or a content that can't be parsed is an [invalid request](#invalid-requests).
 
 ```json
 {"operation": "evaluate", "input": [
@@ -93,5 +93,22 @@ collection. An expression or a content that can't be parsed gives HTTP 400 with 
 `loadIG` confirms a package that is installed in Matchbox. A package that isn't installed is installed from the package
 registry with its dependencies, unless the server is [read-only](../how-to/secure-production-deployment.md#read-only-mode):
 then, or if the installation fails, the answer has no `output` but a `report` with the result `FAILURE`, which fails the
-test step. The package needs an exact version: `id#latest` or `id#1.0.x` is an invalid request. The validation picks the implementation guide from the profile: a test case doesn't have to call `loadIG`
-before `validate`.
+test step. The package needs an exact version: `id#latest` or `id#1.0.x` is an [invalid request](#invalid-requests).
+The validation picks the implementation guide from the profile: a test case doesn't have to call `loadIG` before
+`validate`.
+
+## Invalid requests and errors {: #invalid-requests}
+
+| Case                                                                                                          | Answer                                                                                     |
+|---------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------|
+| Invalid request: a required input is missing or empty, an input value is not valid (e.g. `failOn`, `contentType`, the base64 encoding, a `URI` embedding, more than one profile), the operation is unknown | HTTP 200 and a report with the result `FAILURE`, whose error starts with `Invalid request:`; a processing service returns no `output` |
+| The body is not JSON                                                                                          | HTTP 400 with `{"error": "Malformed JSON: ..."}`                                           |
+| Internal error                                                                                                | HTTP 500 with `{"error": "..."}`: an error id only, the error is in the log of the server with this id |
+
+!!! warning "Deviation from the contract of the HL7 validator's ITB services"
+    The contract ([`itb-rest-spec.md`](https://github.com/hapifhir/org.hl7.fhir.core/pull/2615), §2.6) answers an
+    invalid request with HTTP 400 and `{"error": "..."}`. ITB only keeps the status code of an answer that is not 2xx
+    ("Remote service returned non-success status code: 400"), so the author of a test case doesn't see which input
+    is missing or wrong. Matchbox therefore answers with a `FAILURE` report: the test step fails as well, and its
+    report says why. A test case that runs against both validators gets a failed step with a report from Matchbox,
+    where the call of the step itself fails with the HL7 validator.

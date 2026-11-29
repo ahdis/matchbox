@@ -32,6 +32,9 @@ final class ItbTarMapper {
 	static final String CONTEXT_OPERATION_OUTCOME = "operationOutcome";
 	static final String CONTEXT_CONTENT = "content";
 
+	static final String INVALID_REQUEST_PREFIX = "Invalid request: ";
+	static final String INTERNAL_ERROR_MESSAGE = "Internal error, see the log of the server (error id %s)";
+
 	private ItbTarMapper() {
 	}
 
@@ -89,6 +92,13 @@ final class ItbTarMapper {
 	 */
 	static TAR failure(final String description) {
 		return singleErrorTar(TestResultType.FAILURE, description);
+	}
+
+	/**
+	 * Creates the report of an invalid request: the result is {@code FAILURE}, with what is wrong in the request.
+	 */
+	static TAR invalidRequest(final ItbBadRequestException exception) {
+		return failure(INVALID_REQUEST_PREFIX + exception.getMessage());
 	}
 
 	/**

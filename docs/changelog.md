@@ -92,7 +92,13 @@ New APIs
   the validation service `FHIRValidator` under `[server]/itb/fhir`
   ([#589](https://github.com/ahdis/matchbox/issues/589)) and the processing services `FHIRPathProcessor` under
   `[server]/itb/fhirPath` and `IGManager` under `[server]/itb/igManager`
-  ([#681](https://github.com/ahdis/matchbox/issues/681))
+  ([#681](https://github.com/ahdis/matchbox/issues/681)). They follow the contract of the HL7 validator's ITB
+  services (hapifhir/org.hl7.fhir.core#2615), with one deviation: an invalid request (a missing or empty required
+  input, an input value that is not valid, an unknown operation) is answered with HTTP 200 and a report with the
+  result `FAILURE` that says what is wrong, and not with HTTP 400 and `{"error": ...}`, as ITB only keeps the status
+  code of an answer that is not 2xx and the author of the test case would not see the reason. A body that is not JSON
+  still gets HTTP 400. An internal error (HTTP 500) has an error id instead of the message of the exception, which is
+  in the log of the server. See the [ITB API reference](reference/itb-api.md#invalid-requests)
 - `onlyOneEngine` mode: searching ValueSets (`GET [base]/ValueSet`) works again
   ([#663](https://github.com/ahdis/matchbox/issues/663)), and the NamingSystems of the main engine are exposed (`GET
   [base]/NamingSystem`, [#664](https://github.com/ahdis/matchbox/issues/664))

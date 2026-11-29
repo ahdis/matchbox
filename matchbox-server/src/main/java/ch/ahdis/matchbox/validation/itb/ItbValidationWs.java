@@ -45,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The ITB (GITB REST) validation service {@code FHIRValidator}.
@@ -53,6 +54,8 @@ import java.util.Set;
  * {@code POST {root}/validate}. The contract is the one of the HL7 validator's ITB services
  * (hapifhir/org.hl7.fhir.core#2615, {@code itb-rest-spec.md}), so a test case written for the HL7 validator runs
  * against matchbox with only the address changed. The matchbox validation parameters are accepted as extra inputs.
+ * One deviation: an invalid request gets a {@code FAILURE} report and not HTTP 400, see
+ * {@link ItbBadRequestException}.
  * <p>
  * See https://github.com/ahdis/matchbox/issues/589.
  */
@@ -142,8 +145,9 @@ public class ItbValidationWs {
 	/**
 	 * Validates the input {@code contentToValidate}, and returns the result as a TAR report.
 	 * <p>
-	 * An invalid request gives HTTP 400 with {@code {"error": ...}}. A validation that cannot be done (e.g. an unknown
-	 * profile) gives HTTP 200 with a {@code FAILURE} report, one where the engine failed an {@code UNDEFINED} report.
+	 * An invalid request (e.g. a missing input) and a validation that cannot be done (e.g. an unknown profile) give
+	 * HTTP 200 with a {@code FAILURE} report, a validation where the engine failed an {@code UNDEFINED} report. Only a
+	 * body that is not JSON gives HTTP 400 with {@code {"error": ...}}.
 	 */
 	@PostMapping(path = "/validate", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<?> validate(@RequestBody(required = false) final String body,
@@ -167,12 +171,19 @@ public class ItbValidationWs {
 
 		try {
 			final String note = testSessionId != null ? testSessionId : request.getSessionId();
-			return json(ValidationResponse.builder().withReport(this.doValidate(request, note)).build());
-		} catch (final ItbBadRequestException e) {
-			return error(HttpStatus.BAD_REQUEST, e.getMessage());
+			TAR report;
+			try {
+				report = this.doValidate(request, note);
+			} catch (final ItbBadRequestException e) {
+				// ITB drops the body of an answer that is not 2xx: the report shows the test author what is wrong
+				log.info("Invalid ITB validation request: {}", e.getMessage());
+				report = withOverview(ItbTarMapper.invalidRequest(e), null, note);
+			}
+			return json(ValidationResponse.builder().withReport(report).build());
 		} catch (final Exception e) {
-			log.error("Internal error during the ITB validation", e);
-			return error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal error: " + e.getMessage());
+			final String errorId = UUID.randomUUID().toString();
+			log.error("Internal error during the ITB validation, error id {}", errorId, e);
+			return error(HttpStatus.INTERNAL_SERVER_ERROR, ItbTarMapper.INTERNAL_ERROR_MESSAGE.formatted(errorId));
 		}
 	}
 
