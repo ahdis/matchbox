@@ -95,7 +95,7 @@
         <langchain4j_version>1.19.0</langchain4j_version>
         <spring_ai_mcp_version>2.0.0</spring_ai_mcp_version>
         <micrometer_version>1.16.7</micrometer_version>
-        <spring_boot_telemetry_version>2.31.1</spring_boot_telemetry_version>
+        <spring_boot_telemetry_version>2.34.0</spring_boot_telemetry_version>
 
         <excludePackageNames>org.hl7.*:ca.uhn.*</excludePackageNames>
     </properties>
@@ -707,10 +707,11 @@
             </dependency>
 
             <dependency>
-                <!-- Added to fix CVE-2026-45292, need >= 1.62.0 -->
+                <!-- HAPI FHIR brings an older version: CVE-2026-45292 needs >= 1.62.0, CVE-2026-118259 >= 1.67.0.
+                     Keep it aligned with the opentelemetry-bom of the instrumentation of opentelemetry-spring-boot-starter -->
                 <groupId>io.opentelemetry</groupId>
                 <artifactId>opentelemetry-api</artifactId>
-                <version>1.65.0</version>
+                <version>1.68.0</version>
             </dependency>
             <dependency>
                 <groupId>io.opentelemetry.instrumentation</groupId>

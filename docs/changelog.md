@@ -76,6 +76,9 @@ Security
   [CVE-2026-65905](https://github.com/ahdis/matchbox/security/code-scanning/530) and
   [CVE-2026-68525](https://github.com/ahdis/matchbox/security/code-scanning/531), Guava 33.7.2 fixes CVE-2026-102554
   (`graphql-java` is excluded)
+- OpenTelemetry 1.68.0 (`opentelemetry-api`, from 1.65.0) with `opentelemetry-spring-boot-starter` 2.34.0 (from
+  2.31.1) fixes [CVE-2026-118259](https://github.com/ahdis/matchbox/security/dependabot/444) (quadratic CPU
+  consumption in the parsing of the W3C `tracestate` header)
 - The release workflow builds the Docker image and scans it with Trivy before the tag and the release are created, a
   HIGH or CRITICAL vulnerability with a fix stops the release
 - The published Docker image of the newest release is scanned with Trivy every day (`scheduled_scans.yml`), a HIGH or
