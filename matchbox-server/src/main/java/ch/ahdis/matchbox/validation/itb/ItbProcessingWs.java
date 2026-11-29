@@ -68,7 +68,7 @@ abstract class ItbProcessingWs {
 	/**
 	 * Executes the operation.
 	 *
-	 * @throws ItbBadRequestException if the request is invalid, answered with HTTP 400.
+	 * @throws ItbBadRequestException if the request is invalid, answered with a {@code FAILURE} report.
 	 */
 	protected abstract ProcessResponse doProcess(final ItbInputs inputs);
 
@@ -97,7 +97,9 @@ abstract class ItbProcessingWs {
 	/**
 	 * Executes the operation of the service. The operation name can be left out, as the service has only one.
 	 * <p>
-	 * An invalid request gives HTTP 400 with {@code {"error": ...}}.
+	 * An invalid request (e.g. a missing input, an unknown operation) gives HTTP 200 with a {@code FAILURE} report and
+	 * no output, see {@link ItbBadRequestException}. Only a body that is not JSON gives HTTP 400 with
+	 * {@code {"error": ...}}.
 	 */
 	@PostMapping(path = "/process", produces = MediaType.APPLICATION_JSON_VALUE)
 	public ResponseEntity<?> process(@RequestBody(required = false) final String body,
@@ -124,10 +126,13 @@ abstract class ItbProcessingWs {
 			}
 			return json(this.doProcess(new ItbInputs(request.getInput())));
 		} catch (final ItbBadRequestException e) {
-			return error(HttpStatus.BAD_REQUEST, e.getMessage());
+			// ITB drops the body of an answer that is not 2xx: the report shows the test author what is wrong
+			log.info("Invalid request for the ITB service {}: {}", this.serviceId, e.getMessage());
+			return invalidRequest(e);
 		} catch (final Exception e) {
-			log.error("Internal error in the ITB service {}", this.serviceId, e);
-			return error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal error: " + e.getMessage());
+			final String errorId = UUID.randomUUID().toString();
+			log.error("Internal error in the ITB service {}, error id {}", this.serviceId, errorId, e);
+			return error(HttpStatus.INTERNAL_SERVER_ERROR, ItbTarMapper.INTERNAL_ERROR_MESSAGE.formatted(errorId));
 		}
 	}
 
@@ -162,6 +167,16 @@ abstract class ItbProcessingWs {
 	 */
 	private static ResponseEntity<byte[]> json(final Object body) throws JsonProcessingException {
 		return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(ItbJson.mapper().writeValueAsBytes(body));
+	}
+
+	private static ResponseEntity<?> invalidRequest(final ItbBadRequestException exception) {
+		try {
+			return json(ProcessResponse.builder().withReport(ItbTarMapper.invalidRequest(exception)).build());
+		} catch (final JsonProcessingException e) {
+			final String errorId = UUID.randomUUID().toString();
+			log.error("The report of an invalid request could not be written, error id {}", errorId, e);
+			return error(HttpStatus.INTERNAL_SERVER_ERROR, ItbTarMapper.INTERNAL_ERROR_MESSAGE.formatted(errorId));
+		}
 	}
 
 	private static ResponseEntity<Map<String, String>> error(final HttpStatus status, final String message) {

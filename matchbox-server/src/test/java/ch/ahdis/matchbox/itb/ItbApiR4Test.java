@@ -265,6 +265,10 @@ public class ItbApiR4Test {
 		assertEquals("session-42", this.client.readTree(response.body()).get("report").get("overview").get("note").asText());
 	}
 
+	/**
+	 * An invalid request gets a FAILURE report with what is wrong, and not HTTP 400: ITB only keeps the status code of
+	 * an answer that is not 2xx. This deviates from the contract of the HL7 validator's ITB services.
+	 */
 	@Test
 	void badRequests() throws Exception {
 		assertBadRequest(ItbClient.request(ItbClient.input("profiles", PATIENT_PROFILE)),
@@ -347,6 +351,9 @@ public class ItbApiR4Test {
 												  "OperationOutcome.issue.where(severity = 'error' or severity = 'fatal').count()"));
 	}
 
+	/**
+	 * As for the validation service: a FAILURE report and no output, and HTTP 400 only for a body that is not JSON.
+	 */
 	@Test
 	void fhirPathBadRequests() throws Exception {
 		assertBadProcessRequest(this.fhirPathClient, "evaluate", Map.of("expression", "Patient.id"),
@@ -437,15 +444,25 @@ public class ItbApiR4Test {
 															  final Map<String, String> inputs,
 															  final String expectedError) throws Exception {
 		final var response = client.process(operation, inputs);
-		assertEquals(400, response.status(), response.body());
-		final String error = client.readTree(response.body()).get("error").asText();
-		assertTrue(error.contains(expectedError), error);
+		assertEquals(200, response.status(), response.body());
+		final ProcessResponse processResponse = client.readProcessResponse(response);
+		assertTrue(processResponse.getOutput().isEmpty(), response.body());
+		assertInvalidRequestReport(processResponse.getReport(), expectedError);
 	}
 
 	private void assertBadRequest(final ValidateRequest request, final String expectedError) throws Exception {
-		final var response = this.client.post(request);
-		assertEquals(400, response.status(), response.body());
-		final String error = this.client.readTree(response.body()).get("error").asText();
+		// HTTP 200, with the report
+		final TAR tar = this.client.validate(request);
+		assertInvalidRequestReport(tar, expectedError);
+		assertEquals("matchbox", tar.getOverview().getValidationServiceName());
+	}
+
+	private static void assertInvalidRequestReport(final TAR tar, final String expectedError) {
+		assertNotNull(tar);
+		assertEquals(TestResultType.FAILURE, tar.getResult());
+		assertEquals(1, tar.getCounters().getNrOfErrors());
+		final String error = getFirstError(tar).getDescription();
+		assertTrue(error.startsWith("Invalid request: "), error);
 		assertTrue(error.contains(expectedError), error);
 	}
 
