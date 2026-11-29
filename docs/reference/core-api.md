@@ -116,7 +116,7 @@ ignored.
 |--------|----------------------------------------------------------------------------------------------------------------|
 | 400    | The request is not valid: malformed JSON, no file, an implementation guide that is not installed, more than one profile, an unsupported FHIR version or parameter value |
 | 503    | The validation engine is not initialized yet (startup, or an implementation guide is being loaded)             |
-| 500    | Internal error                                                                                                 |
+| 500    | Internal error: the body has an error id only, the error is in the log of the server with this id             |
 
 ## Sessions {: #sessions}
 

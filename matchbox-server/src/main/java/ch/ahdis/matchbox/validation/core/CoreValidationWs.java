@@ -53,6 +53,8 @@ public class CoreValidationWs {
 	 */
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
+	static final String INTERNAL_ERROR_MESSAGE = "Internal error, see the log of the server (error id %s)";
+
 	private final MatchboxValidationService validationService;
 
 	public CoreValidationWs(final MatchboxValidationService validationService) {
@@ -62,8 +64,9 @@ public class CoreValidationWs {
 	/**
 	 * Validates the resources of the request, and returns the issues per resource.
 	 * <p>
-	 * An invalid request gives HTTP 400 with the error as text, as the HL7 validator does. A resource that cannot be
-	 * validated (e.g. an unknown profile) gets a {@code FATAL} issue in its outcome.
+	 * An invalid request gives HTTP 400 with the error as text, as the HL7 validator does: the text says what is wrong
+	 * in the request, and is written for the client. A resource that cannot be validated (e.g. an unknown profile)
+	 * gets a {@code FATAL} issue in its outcome. An unexpected error gives HTTP 500 with an error id only.
 	 */
 	@PostMapping(path = "/validate")
 	public ResponseEntity<String> validate(@RequestBody(required = false) final String body) {
@@ -79,8 +82,11 @@ public class CoreValidationWs {
 		} catch (final MatchboxValidationService.EngineNotInitializedException e) {
 			return error(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
 		} catch (final Exception e) {
-			log.error("Internal error during the core validation", e);
-			return error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal error: " + e.getMessage());
+			// The message of an unexpected exception is not for the client (it can have paths, SQL or class names): the
+			// client gets an id, and the log has the exception with this id
+			final String errorId = UUID.randomUUID().toString();
+			log.error("Internal error during the core validation, error id {}", errorId, e);
+			return error(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR_MESSAGE.formatted(errorId));
 		}
 	}
 
