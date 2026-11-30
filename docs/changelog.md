@@ -75,6 +75,11 @@ Validation
   auto-installation of `$validate` for the `ig` parameter; a profile of an implementation guide that is not installed
   doesn't install it. If the implementation guide cannot be installed (read-only server, no exact version, not in the
   registry), the request gets an error instead of a validation without the implementation guide
+- Internal terminology server (`[server]/tx`): `CodeSystem/$lookup` answers with HTTP 404 and an
+  OperationOutcome (`not-found`), as the server knows nothing about the codes it accepts. The operation failed with
+  "HAPI-0436: Resource null is not known" and a warning "Failure during REST processing" in the log of the server,
+  for every LOINC and SNOMED CT code of an Observation that the validator of org.hl7.fhir.core 7 looks up
+  ([#710](https://github.com/ahdis/matchbox/issues/710))
 
 New APIs
 
