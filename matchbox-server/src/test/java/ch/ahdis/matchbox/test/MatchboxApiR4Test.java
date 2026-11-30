@@ -786,14 +786,12 @@ class MatchboxApiR4Test {
 	}
 
 	/**
-	 * The internal terminology server declares {@code CodeSystem/$lookup}, but the operation returns {@code null}:
-	 * HAPI answers with HTTP 404 "HAPI-0436: Resource null is not known" and logs "Failure during REST processing".
+	 * The internal terminology server knows nothing about the codes it accepts: {@code CodeSystem/$lookup} answers like
+	 * an unknown code, with HTTP 404 and an OperationOutcome ({@code not-found}), and not with the failure of the
+	 * provider (HTTP 404 "HAPI-0436: Resource null is not known" and "Failure during REST processing" in the log).
 	 * The validator of org.hl7.fhir.core 7 calls {@code $lookup} for the properties of LOINC and SNOMED CT codes
 	 * ({@code BaseWorkerContext.lookupProperties}), see {@link #validateObservationWithLoincCodeLooksUpOnInternalTxServer()}
 	 * (https://github.com/ahdis/matchbox/issues/710).
-	 *
-	 * Expected: an answer that says what the server knows about the code (a Parameters resource, or an
-	 * OperationOutcome that the code system or the operation isn't supported), not the failure of a provider.
 	 */
 	@Test
 	void lookupOnInternalTxServer() throws Exception {
@@ -820,14 +818,17 @@ class MatchboxApiR4Test {
 
 		assertFalse(response.body().contains("HAPI-0436"),
 						"HTTP " + response.statusCode() + ": " + response.body());
+		assertEquals(404, response.statusCode());
+		final var outcome = FHIR_CONTEXT.newJsonParser().parseResource(OperationOutcome.class, response.body());
+		assertEquals(OperationOutcome.IssueType.NOTFOUND, outcome.getIssueFirstRep().getCode());
+		assertTrue(outcome.getIssueFirstRep().getDetails().getText().contains("718-7"), response.body());
 	}
 
 	/**
 	 * Validating an Observation with a LOINC code and a value makes the validator ask the terminology server for the
 	 * properties of the code ({@code LoincObservationRules.lookup}, new in org.hl7.fhir.core 7). With the internal
-	 * terminology server this request fails (see {@link #lookupOnInternalTxServer()}), and the server log gets a
-	 * warning "Failure during REST processing: ... HAPI-0436: Resource null is not known" for the first validation of
-	 * each code. The validation result isn't affected: the validator treats the 404 as "code unknown".
+	 * terminology server the code is unknown (see {@link #lookupOnInternalTxServer()}): the validation passes, and the
+	 * server log has no warning "Failure during REST processing: ... HAPI-0436: Resource null is not known".
 	 */
 	@Test
 	void validateObservationWithLoincCodeLooksUpOnInternalTxServer() {
