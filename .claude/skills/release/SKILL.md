@@ -7,8 +7,8 @@ description: Make a new matchbox release (e.g. 5.0.1) - bump the version in the 
 
 A release is one PR that only sets the version and the release date, then the `Create a release` workflow
 (`.github/workflows/release.yml`), which builds the Docker image and scans it with Trivy, creates the tag `vX.Y.Z` and
-the GitHub release with the notes of the version from `docs/changelog.md`, and starts the Docker (`googleregistry.yml`)
-and Maven Central (`central_repository.yml`) workflows on the tag. A HIGH or CRITICAL vulnerability with a fix stops the
+the GitHub release with the notes of the version from `docs/changelog.md`, and starts the Docker (`googleregistry.yml`),
+Maven Central (`central_repository.yml`) and documentation (`documentation.yml`) workflows on the tag. A HIGH or CRITICAL vulnerability with a fix stops the
 release before anything is published.
 
 The user asking for a release authorizes the whole procedure (PR, merge, release workflow). Stop and ask if a check
@@ -62,12 +62,13 @@ the background).
    started.
 3. Run the release workflow:
    `gh workflow run release.yml --repo ahdis/matchbox --ref main -f version=X.Y.Z`
-4. Follow the release run and then the two runs it starts on the tag (`googleregistry.yml`, `central_repository.yml`)
+4. Follow the release run and then the three runs it starts on the tag (`googleregistry.yml`, `central_repository.yml`,
+   `documentation.yml`)
    until they complete: `gh run list --repo ahdis/matchbox --limit 5`, `gh run watch <id> --repo ahdis/matchbox`.
 5. Check the release: `gh release view vX.Y.Z --repo ahdis/matchbox`.
 
-Report the release URL and the outcome of the Docker and Maven Central workflows. Creating the tag and release by hand
-in GitHub also starts these two workflows, if the release workflow can't be used.
+Report the release URL and the outcome of the Docker, Maven Central and documentation workflows. Creating the tag and release
+by hand in GitHub also starts these three workflows, if the release workflow can't be used.
 
 The Docker workflow (`googleregistry.yml`, named after the Google Artifact Registry used up to 5.0.0-rc6) publishes
 the image to `ghcr.io/ahdis/matchbox` (check it with `docker buildx imagetools inspect ghcr.io/ahdis/matchbox:vX.Y.Z`),
