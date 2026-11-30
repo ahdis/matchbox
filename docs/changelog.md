@@ -1,4 +1,4 @@
-2026/11/xx Release 5.0.0
+2026/11/30 Release 5.0.0
 
 matchbox 5 is based on Spring Boot 4, HAPI FHIR 9 and org.hl7.fhir.core 7. The main changes since 4.1.21 are listed
 here, the details are in the sections of the release candidates 5.0.0-rc1 to 5.0.0-rc6 below.
