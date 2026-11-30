@@ -785,6 +785,85 @@ class MatchboxApiR4Test {
 		assertEquals(200, response.statusCode());
 	}
 
+	/**
+	 * The internal terminology server knows nothing about the codes it accepts: {@code CodeSystem/$lookup} answers like
+	 * an unknown code, with HTTP 404 and an OperationOutcome ({@code not-found}), and not with the failure of the
+	 * provider (HTTP 404 "HAPI-0436: Resource null is not known" and "Failure during REST processing" in the log).
+	 * The validator of org.hl7.fhir.core 7 calls {@code $lookup} for the properties of LOINC and SNOMED CT codes
+	 * ({@code BaseWorkerContext.lookupProperties}), see {@link #validateObservationWithLoincCodeLooksUpOnInternalTxServer()}
+	 * (https://github.com/ahdis/matchbox/issues/710).
+	 */
+	@Test
+	void lookupOnInternalTxServer() throws Exception {
+		final String parametersJson = """
+			{
+			  "resourceType": "Parameters",
+			  "parameter": [
+			    { "name": "system", "valueUri": "http://loinc.org" },
+			    { "name": "code", "valueCode": "718-7" },
+			    { "name": "property", "valueCode": "SCALE_TYP" }
+			  ]
+			}
+			""";
+
+		final HttpRequest request = HttpRequest.newBuilder(
+				new URI(TARGET_SERVER + "/tx/CodeSystem/$lookup"))
+			.POST(HttpRequest.BodyPublishers.ofString(parametersJson))
+			.header("Content-Type", "application/fhir+json")
+			.header("Accept", "application/fhir+json")
+			.build();
+
+		final var response = this.httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+		log.debug("$lookup response status: {}, body: {}", response.statusCode(), response.body());
+
+		assertFalse(response.body().contains("HAPI-0436"),
+						"HTTP " + response.statusCode() + ": " + response.body());
+		assertEquals(404, response.statusCode());
+		final var outcome = FHIR_CONTEXT.newJsonParser().parseResource(OperationOutcome.class, response.body());
+		assertEquals(OperationOutcome.IssueType.NOTFOUND, outcome.getIssueFirstRep().getCode());
+		assertTrue(outcome.getIssueFirstRep().getDetails().getText().contains("718-7"), response.body());
+	}
+
+	/**
+	 * Validating an Observation with a LOINC code and a value makes the validator ask the terminology server for the
+	 * properties of the code ({@code LoincObservationRules.lookup}, new in org.hl7.fhir.core 7). With the internal
+	 * terminology server the code is unknown (see {@link #lookupOnInternalTxServer()}): the validation passes, and the
+	 * server log has no warning "Failure during REST processing: ... HAPI-0436: Resource null is not known".
+	 */
+	@Test
+	void validateObservationWithLoincCodeLooksUpOnInternalTxServer() {
+		final String observation = """
+			{
+			  "resourceType": "Observation",
+			  "status": "final",
+			  "code": {
+			    "coding": [ { "system": "http://loinc.org", "code": "2339-0", "display": "Glucose [Mass/volume] in Blood" } ]
+			  },
+			  "valueQuantity": { "value": 95, "unit": "mg/dL", "system": "http://unitsofmeasure.org", "code": "mg/dL" }
+			}
+			""";
+
+		final ch.qos.logback.classic.Logger restFailures = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory
+			.getLogger(ca.uhn.fhir.rest.server.interceptor.ExceptionHandlingInterceptor.class);
+		final var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+		appender.start();
+		restFailures.addAppender(appender);
+		final IBaseOperationOutcome operationOutcome;
+		try {
+			operationOutcome = this.validationClient.validate(observation,
+																			  "http://hl7.org/fhir/StructureDefinition/Observation");
+		} finally {
+			restFailures.detachAppender(appender);
+		}
+		assertEquals(TARGET_SERVER + "/tx", getTxServer(operationOutcome));
+		assertEquals(0, getValidationFailures((OperationOutcome) operationOutcome));
+
+		final List<String> failures = appender.list.stream()
+			.map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+			.toList();
+		assertTrue(failures.isEmpty(), "requests to the internal terminology server failed: " + failures);
+	}
+
 	private static final String PROFILE_DOCUMENT_BUNDLE_A =
 		"http://matchbox.health/ig/test/r4/StructureDefinition/document-bundleA";
 	private static final String PROFILE_DOCUMENT_BUNDLE_B =
