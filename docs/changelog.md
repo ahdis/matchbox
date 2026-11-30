@@ -1,3 +1,9 @@
+2026/12/xx Release 5.0.1
+
+- ci: the release workflow also starts `Publish documentation` (`documentation.yml`) on the new tag. The tag is created
+  with the `GITHUB_TOKEN`, which doesn't trigger the workflow, so the documentation and the Javadoc weren't published
+  for the releases 4.1.19 to 5.0.0
+
 2026/11/30 Release 5.0.0
 
 matchbox 5 is based on Spring Boot 4, HAPI FHIR 9 and org.hl7.fhir.core 7. The main changes since 4.1.21 are listed

@@ -1,8 +1,8 @@
 name: Create a release
 
 # Checks that Trivy finds no HIGH or CRITICAL vulnerability with a fix in the Docker image, then creates the tag and the
-# GitHub release for the version in the POM, with the notes of that version from docs/changelog.md, and starts the Docker
-# and Maven Central workflows on the new tag.
+# GitHub release for the version in the POM, with the notes of that version from docs/changelog.md, and starts the Docker,
+# Maven Central and documentation workflows on the new tag.
 # A tag created with the GITHUB_TOKEN doesn't trigger the 'push: tags' workflows, so they're dispatched explicitly.
 
 on:
@@ -121,10 +121,11 @@ jobs:
             --title "Release v$VERSION" \
             --notes-file release-notes.md
 
-      - name: Start the Docker and Maven Central workflows
+      - name: Start the Docker, Maven Central and documentation workflows
         env:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           gh workflow run googleregistry.yml --ref "v$VERSION"
           gh workflow run central_repository.yml --ref "v$VERSION"
+          gh workflow run documentation.yml --ref "v$VERSION"
