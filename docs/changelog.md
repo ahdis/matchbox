@@ -23,7 +23,10 @@ Platform
 - org.hl7.fhir.core [7.0.8](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.8) (from 6.10.4): the
   validator, the FHIR mapping language and the worker context are based on the versionless R6 modules
   (`org.hl7.fhir.model`, `org.hl7.fhir.services`, `org.hl7.fhir.standalone`) instead of `org.hl7.fhir.r5`, with new
-  checks of the validator and changes in the terminology handling, see 5.0.0-rc1, 5.0.0-rc4 and below
+  checks of the validator and changes in the terminology handling, see 5.0.0-rc1 and 5.0.0-rc4. Since 7.0.7 the
+  validator reports a value set as not valid when it lists codes that a complete code system doesn't have; matchbox
+  doesn't apply this to `urn:ietf:rfc:3986`, where every URI is a code (the IHE format codes list URIs, and
+  `conformsTo()` failed for the IHE MHD DocumentReference profiles of CH EPR FHIR)
 - Update hl7.fhir.uv.extensions to 5.4.1.
 
 Changes for the users of `matchbox-engine`

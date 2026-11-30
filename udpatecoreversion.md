@@ -67,6 +67,7 @@ The following files have matchbox-specific patches (as of the 7.0.8 update, vers
 | `BaseWorkerContext.java` | fhirVersioned URL stripping in fetchResourceWithExceptionByVersion | #265 |
 | `CanonicalResourceManager.java` | `getVersion()`, `getMasterVersion()` without parsing proxies | #627 |
 | `ValueSetValidator.java` | No error for an include with an unknown code system when inferring the system of a code, if the include lists its concepts (UCUM `units-of-time` without a terminology server, since 7.0.5) | offline validation |
+| `ValueSetValidator.java` | `addInvalidValueSetIssues`: a value set that lists codes of a special code system (`urn:ietf:rfc:3986`, every URI is a code) is not reported as not valid (since 7.0.7, made `conformsTo()` fail for the IHE MHD DocumentReference profiles) | CH EPR FHIR integration tests |
 | `BaseLoaderRN.java`, `R3/R4/R4B/R5ToRNLoader.java` | `skipNarrative`: don't parse the narrative | #614 |
 | `FilesystemPackageCacheManager.java` | Core, terminology, extensions and xver packages from the classpath | packages |
 | `ProfileUtilities.java` | findProfile | #424 |

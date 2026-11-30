@@ -1166,6 +1166,12 @@ public class ValueSetValidator extends ValueSetProcessBase {
       if (cs == null || cs.getContent() != CodeSystemContentMode.COMPLETE) {
         continue;
       }
+      // matchbox patch: a special code system (urn:ietf:rfc:3986, where every URI is a code) has no list of concepts
+      // to check the codes against, so a value set that lists URIs is not invalid (e.g. the IHE format codes)
+      if (cs.hasUserData(UserDataNames.tx_cs_special)) {
+        continue;
+      }
+      // END matchbox patch
       List<String> reasons = new ArrayList<>();
       for (ConceptReferenceComponent c : inc.getConceptList()) {
         if (CodeSystemUtilities.findCodeOrAltCode(cs.getConceptList(), c.getCode()) == null && CodeSystemUtilities.findReservedCodeConcept(cs, c.getCode()) == null) {
