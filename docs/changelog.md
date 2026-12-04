@@ -1,5 +1,6 @@
 2026/12/xx Release 5.0.1
 
+- Upgrade to FHIR Core [7.0.9](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.9) (from 7.0.8)
 - ci: the release workflow also starts `Publish documentation` (`documentation.yml`) on the new tag. The tag is created
   with the `GITHUB_TOKEN`, which doesn't trigger the workflow, so the documentation and the Javadoc weren't published
   for the releases 4.1.19 to 5.0.0
