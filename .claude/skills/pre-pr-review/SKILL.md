@@ -45,7 +45,9 @@ and tell it to read and follow `.claude/agents/matchbox-reviewer.md` of this rep
 - Each brief contains: the repository path, the base and head SHAs, the file list for that agent, and the instruction
   "Review `git diff <BASE> <HEAD_SHA> -- <files>` following your instructions and return your tables." Nothing else,
   except: if the change touches patched core classes, the path of the org.hl7.fhir.core clone (usually
-  `../org.hl7.fhir.core`, check it with `git -C ../org.hl7.fhir.core remote -v`) and the core version from `pom.xml`.
+  `../org.hl7.fhir.core`, check it with `git -C ../org.hl7.fhir.core remote -v`) and `fhir.core.version` from
+  `pom.xml`; if it touches patched HAPI FHIR classes, the path of the hapi-fhir clone (usually `../hapi-fhir`) and
+  `hapi.fhir.version`. Say when a clone isn't there.
 
 ## 3. Verify before reporting
 

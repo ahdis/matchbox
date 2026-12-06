@@ -6,7 +6,7 @@ automatically when you run `claude` in this repository. It follows the setup of 
 
 | Path | What it does | How to use it |
 |---|---|---|
-| `../Claude.md` | Loaded into every session: modules, patched classes, build and test, the test IG, users of the code, git and PRs. | Automatic. |
+| `../CLAUDE.md` | Loaded into every session: modules, patched classes, build and test, the test IG, users of the code, git and PRs. | Automatic. |
 | `rules/*.md` | Guidance that loads only when Claude reads or edits matching files: patched core and HAPI FHIR classes, per-version copies, tests. | Automatic. |
 | `agents/matchbox-reviewer.md` | A read-only review subagent with matchbox's review checklist (patched classes, concurrency, endpoints, validation results, tests). | Used by `/pre-pr-review`. You can also ask Claude to "use the matchbox-reviewer agent on <files>". |
 | `skills/pre-pr-review/` | Reviews your branch against `origin/main` in fresh-context subagents and verifies the findings. | `/pre-pr-review`, before `gh pr create` and before pushing changes to an open PR. |
@@ -29,8 +29,10 @@ This repository deliberately has no shared `settings.json`, so nobody gets extra
 prompts for the read-only commands of the review, add rules like these to your own `.claude/settings.local.json`
 (gitignored): `Bash(git diff:*)`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git status:*)`,
 `Bash(git merge-base:*)`, `Bash(git rev-parse:*)`, `Bash(git fetch:*)`, `Bash(gh pr view:*)`, `Bash(gh pr diff:*)`.
+They match the start of a command, so a comparison in another clone (`git -C ../org.hl7.fhir.core show …`) still asks;
+don't allow `Bash(git -C:*)`, which would allow every git command in any clone.
 
 ## Changing this setup
 
-These files steer Claude: review changes to them like code. Keep `Claude.md` short, and put file-specific guidance in
+These files steer Claude: review changes to them like code. Keep `CLAUDE.md` short, and put file-specific guidance in
 `rules/` with a `paths:` filter.

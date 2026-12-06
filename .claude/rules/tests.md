@@ -9,7 +9,7 @@ Writing tests:
 - JUnit Jupiter (JUnit 6). Use `@Disabled` with a reason, not `@Ignore`. Don't make test classes or methods `public` unless
   they have to be.
 - Tests that need profiles, examples or a package use the matchbox test IG (`matchbox.health.test.ig.r4`, see
-  "Test implementation guide" in `Claude.md`), not a real IG from the registry. Add what the test needs to the test IG.
+  "Test implementation guide" in `CLAUDE.md`), not a real IG from the registry. Add what the test needs to the test IG.
 - A test that depends on a terminology server or the package registry is flaky in CI; avoid it, or make the
   dependency explicit.
 - Show that a test for a fix fails without the fix: put the old code back, run the test, and restore the fix.

@@ -12,7 +12,7 @@ list of findings.
 
 The brief tells you the diff range and which files or area to cover. Read the full diff for those files
 (`git diff <base>..<head> -- <paths>`), and read the surrounding code on the head commit too, not just the diff
-hunks. Read `Claude.md` and the rules in `.claude/rules/` that match the files.
+hunks. Read `CLAUDE.md` and the rules in `.claude/rules/` that match the files.
 
 ## Ground rules
 
@@ -33,7 +33,8 @@ Patched classes (`matchbox-engine/.../org/hl7/fhir/**`, `matchbox-server/.../ca/
 `matchbox-server/.../org/hl7/fhir/**`), see `.claude/rules/patched-classes.md`:
 - Every change is marked `matchbox patch` and documented (table in `udpatecoreversion.md` for core classes).
 - The diff touches only the patch: no reformatting or clean-up of upstream code. Compare with the upstream class of
-  the version in `pom.xml` (`git -C ../org.hl7.fhir.core show <version>:<path>` if the core clone is there).
+  the version in `pom.xml`, as described at the end of `.claude/rules/patched-classes.md`, with the clones your
+  brief names. Classes the rule names as matchbox's own (`jpa/starter`, `Mb*`, `Mcp*Bridge`) are not patches.
 - Per-version copies (`.claude/rules/per-version-copies.md`) get the same change, or a reason why not.
 - A fix of a core bug should also go to org.hl7.fhir.core: say so if the change doesn't mention a core PR.
 
@@ -46,7 +47,7 @@ Concurrency (one engine serves concurrent requests; engines are cached and copie
 Server and endpoints (`$validate`, `$transform`, `$convert`, `$snapshot`, the Gazelle and ITB APIs, `/core/validate`,
 MCP, installing an IG on demand, the terminology server):
 - Limits on user input: size, recursion depth, number of resources, regexes from the request or from loaded packages
-  (use the `regex` skill), FHIRPath.
+  (follow `.claude/skills/regex/SKILL.md`), FHIRPath.
 - SSRF and file access through URLs or package ids in a request (package installation, `tx` server, references).
 - Error messages and OperationOutcomes that leak stack traces, class names, file paths or configuration.
 - `catch (Throwable)` / `catch (Exception)` that turns a failure into a silently wrong result.
