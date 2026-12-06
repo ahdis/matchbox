@@ -34,7 +34,8 @@ Patched classes (`matchbox-engine/.../org/hl7/fhir/**`, `matchbox-server/.../ca/
 - Every change is marked `matchbox patch` and documented (table in `udpatecoreversion.md` for core classes).
 - The diff touches only the patch: no reformatting or clean-up of upstream code. Compare with the upstream class of
   the version in `pom.xml`, as described at the end of `.claude/rules/patched-classes.md`, with the clones your
-  brief names. Classes the rule names as matchbox's own (`jpa/starter`, `Mb*`, `Mcp*Bridge`) are not patches.
+  brief names. The rule says which files are copies, which come from hapi-fhir-jpaserver-starter and which are
+  matchbox's own code (e.g. the `Mb*` classes): a class with no upstream counterpart is not a patch.
 - Per-version copies (`.claude/rules/per-version-copies.md`) get the same change, or a reason why not.
 - A fix of a core bug should also go to org.hl7.fhir.core: say so if the change doesn't mention a core PR.
 

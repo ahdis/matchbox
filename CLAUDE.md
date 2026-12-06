@@ -8,15 +8,15 @@ not here.
 
 ## Modules
 
-- `matchbox-engine`: the Java library (Maven Central `health.matchbox:matchbox-engine`), Java 17. `MatchboxEngine` validates
-  and transforms; `R6Model` converts between the HAPI R5 model and the R6 model of org.hl7.fhir.core 7. The API uses
-  the HAPI R4 model and, where it exposes the validator's model, the R6 model (`org.hl7.fhir.model.core`), with
-  overloads for the HAPI R5 model.
+- `matchbox-engine`: the Java library (Maven Central `health.matchbox:matchbox-engine`), Java 17. `MatchboxEngine`
+  validates and transforms; `R6Model` converts between the HAPI R5 model and the R6 model of org.hl7.fhir.core 7. The
+  API uses the HAPI R4 model and, where it exposes the validator's model, the R6 model (`org.hl7.fhir.model.core`),
+  with overloads for the HAPI R5 model.
 - `matchbox-server`: the FHIR server, Java 21, Spring Boot 4, HAPI FHIR JPA server 9, Tomcat, H2 or PostgreSQL. Entry
   point `ca.uhn.fhir.jpa.starter.Application`, configuration `matchbox-server/src/main/resources/application.yaml`
   (see `docs/reference/configuration.md`). Own code in `ch.ahdis.matchbox` (providers, interceptors, terminology,
-  packages, Gazelle and ITB APIs); the MCP server is in `ca.uhn.fhir.rest.server` (`McpMatchboxBridge` and the other
-  `Mcp*Bridge` classes) and `ca.uhn.fhir.jpa.starter.mcp`.
+  packages, Gazelle and ITB APIs); the MCP server is in `ca.uhn.fhir.rest.server` (`AbstractMcpBridge`,
+  `McpMatchboxBridge` and the other `Mcp*Bridge` classes) and `ca.uhn.fhir.jpa.starter.mcp`.
 - `matchbox-frontend`: the Angular web UI. `npm start` serves it on port 4200 and proxies to a server on 8080;
   `npm run build-matchbox` builds it into `matchbox-server/src/main/resources/static`. Don't commit that build: a
   workflow builds and commits it when a frontend change is merged (see `docs/how-to/build-from-source.md`).
@@ -30,13 +30,15 @@ The versions of the dependencies are in the POMs and `package.json`; don't repea
 matchbox carries patched copies of classes it can't change otherwise:
 
 - org.hl7.fhir.core classes in `matchbox-engine/src/main/java/org/hl7/fhir/**`, copied by `updatehapi.sh`, the patches
-  listed in the table of `udpatecoreversion.md` (which also describes the core update).
+  listed in the table of `udpatecoreversion.md` (which also describes the core update), and
+  `matchbox-server/.../org/hl7/fhir/services/utilities/HTMLClientLogger` (a rewrite of the core class).
 - HAPI FHIR classes in `matchbox-server/src/main/java/ca/uhn/fhir/**` and `org/hl7/fhir/**` (e.g. `HapiWorkerContext`
   of DSTU3, R4, R4B and R5, `WorkerContextValidationSupportAdapter`, `BaseParser`, `JpaConfig`, `PackageLoaderSvc`,
-  `TermReadSvcImpl`), and `org/hl7/fhir/services/utilities/HTMLClientLogger` (an org.hl7.fhir.core class, decompiled).
-- Not copies, although in these packages: `ca/uhn/fhir/jpa/starter/**` comes from hapi-fhir-jpaserver-starter (the
-  `upstream` remote) and is largely matchbox's own code by now; the `Mb*` classes in `ca/uhn/fhir/jpa/**` and the
-  `Mcp*Bridge` classes in `ca/uhn/fhir/rest/server` are matchbox's own.
+  `TermReadSvcImpl`).
+- Code from hapi-fhir-jpaserver-starter (the `upstream` remote): `ca/uhn/fhir/jpa/starter/**`, `jpa/mdm/MdmConfig*` and
+  the MCP bridges in `ca/uhn/fhir/rest/server`. Largely matchbox's own code by now, but changes to files that still
+  follow a starter file are marked like patches.
+- Matchbox's own, although in these packages: the `Mb*` classes in `ca/uhn/fhir/jpa/**`.
 
 Before changing one, read `.claude/rules/patched-classes.md` (it loads by itself when you open such a file, but not
 when you only read a diff). A patch that fixes a bug of org.hl7.fhir.core also goes upstream: see the `fhir-core-pr`

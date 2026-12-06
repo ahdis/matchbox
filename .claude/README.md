@@ -29,8 +29,10 @@ This repository deliberately has no shared `settings.json`, so nobody gets extra
 prompts for the read-only commands of the review, add rules like these to your own `.claude/settings.local.json`
 (gitignored): `Bash(git diff:*)`, `Bash(git log:*)`, `Bash(git show:*)`, `Bash(git status:*)`,
 `Bash(git merge-base:*)`, `Bash(git rev-parse:*)`, `Bash(git fetch:*)`, `Bash(gh pr view:*)`, `Bash(gh pr diff:*)`.
-They match the start of a command, so a comparison in another clone (`git -C ../org.hl7.fhir.core show …`) still asks;
-don't allow `Bash(git -C:*)`, which would allow every git command in any clone.
+They match the start of a command, so the comparisons with upstream in the other clones still ask. Allow those
+narrowly, e.g. `Bash(git -C ../org.hl7.fhir.core show:*)`, `Bash(git -C ../org.hl7.fhir.core ls-tree:*)`,
+`Bash(git -C ../hapi-fhir show:*)` and `Bash(git -C ../hapi-fhir ls-tree:*)`, not `Bash(git -C:*)`, which would allow
+every git command in any clone.
 
 ## Changing this setup
 
