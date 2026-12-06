@@ -1,6 +1,15 @@
 2026/12/xx Release 5.0.1
 
-- Upgrade to FHIR Core [7.0.9](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.9) (from 7.0.8)
+- Upgrade to FHIR Core [7.0.9](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.9) (from 7.0.8), e.g.
+  stricter checks: txt-1 (`htmlChecks()`) fails a narrative with a `p`, table or list inside a `p`, and FHIRPath
+  `extension()` is typed as a collection, which may raise new warnings on invariants that treat `extension('x')` as a
+  single item; `SCT_MEDICATION_WRONG` is a warning instead of an error, and SNOMED CT product name concepts are
+  accepted as medication codes; a Coding with a system but no code is reported as "No code provided" instead of an
+  unknown code system; Bundle fullUrl / id issues are reported at their entry instead of `entry[0]`; terminology:
+  value set filters on `inactive`, `deprecated`, `status` and `notSelectable` whether or not the code system declares
+  these properties, code systems that aren't case sensitive, an `$expand` of a value set the terminology server has
+  cached names it by url instead of sending it again; faster validation of large bundles (message de-duplication).
+  The matchbox patches were merged with a three-way merge, none of them changed
 - ci: the release workflow also starts `Publish documentation` (`documentation.yml`) on the new tag. The tag is created
   with the `GITHUB_TOKEN`, which doesn't trigger the workflow, so the documentation and the Javadoc weren't published
   for the releases 4.1.19 to 5.0.0
