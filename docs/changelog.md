@@ -1,5 +1,10 @@
 2026/12/xx Release 5.0.1
 
+- Validation: the resources that the fetch cache hands out keep what the composer doesn't write. A copy lost the
+  definition of an additional resource (R6), so a fetched one validated as a reference target was reported as
+  absent, and the source JSON, so the ViewDefinition check of a fetched ViewDefinition was skipped. The
+  ViewDefinition check works on its own copy of the JSON, `resolve()` in FHIRPath keeps only the resources it found
+  in the fetch cache of a validation. Same fixes as in hapifhir/org.hl7.fhir.core#2711
 - Upgrade to FHIR Core [7.0.9](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.9) (from 7.0.8), e.g.
   stricter checks: txt-1 (`htmlChecks()`) fails a narrative with a `p`, table or list inside a `p`, and FHIRPath
   `extension()` is typed as a collection, which may raise new warnings on invariants that treat `extension('x')` as a

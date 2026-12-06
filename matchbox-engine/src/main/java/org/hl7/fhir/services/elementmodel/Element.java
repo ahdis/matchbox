@@ -1656,6 +1656,15 @@ public class Element extends Base implements NamedItem {
     dest.isNull = isNull;
     dest.source = source;
     dest.format = format;
+    // matchbox patch: the copy keeps what the parser recorded but the composer doesn't write. The copies that
+    // MatchboxEngine.fetch hands out replace a fresh conversion, which has them: without the resource definition a
+    // fetched additional resource validated as a reference target is "absent", without the parser's source object
+    // (shared) the ViewDefinition check is skipped (core PR #2711)
+    dest.ignorePropertyOrder = ignorePropertyOrder;
+    dest.nativeObject = nativeObject;
+    dest.resourceDefinition = resourceDefinition;
+    dest.webPath = webPath;
+    // END matchbox patch
   }
   
   public boolean isIgnorePropertyOrder() {

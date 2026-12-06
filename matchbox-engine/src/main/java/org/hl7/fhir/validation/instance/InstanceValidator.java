@@ -402,12 +402,16 @@ public class InstanceValidator extends BaseValidator implements IResourceValidat
       } else if (fetcher != null) {
         // matchbox patch start: through the fetch cache of the validation, like resolve(): ch-elm's invariants
         // resolve the same ConceptMaps up to 14 times per validation ('http://…/ConceptMap/x'.resolve())
-        if (fetchCache.containsKey(url)) {
-          return fetchCache.get(url);
+        // like the reference validation, only resources that were found are kept
+        Element cached = fetchCache.get(url);
+        if (cached != null) {
+          return cached;
         }
         try {
           Element fetched = setParents(fetcher.fetch(InstanceValidator.this, c.getAppContext(), url));
-          fetchCache.put(url, fetched);
+          if (fetched != null) {
+            fetchCache.put(url, fetched);
+          }
           return fetched;
         } catch (IOException e) {
           throw new FHIRException(e);
@@ -7403,7 +7407,9 @@ public class InstanceValidator extends BaseValidator implements IResourceValidat
         return new ImplementationGuideValidator(this).validateImplementationGuide(valContext, errors, element, stack) && ok;
       } else if ("http://hl7.org/fhir/uv/sql-on-fhir/StructureDefinition/ViewDefinition".equals(element.getProperty().getStructure().getUrl())) {
         if (element.getNativeObject() != null && element.getNativeObject() instanceof JsonObject) {
-          JsonObject json = (JsonObject) element.getNativeObject();
+          // matchbox patch: the check writes user data into the JSON, and the copies of an element share it (the
+          // copies that MatchboxEngine.fetch hands out), so it works on its own copy (core PR #2711)
+          JsonObject json = ((JsonObject) element.getNativeObject()).deepCopy();
           Validator sqlv = new Validator(context, fpe, new ArrayList<>(), TrueFalseOrUnknown.UNKNOWN, TrueFalseOrUnknown.UNKNOWN, TrueFalseOrUnknown.UNKNOWN);
           sqlv.checkViewDefinition(stack.getLiteralPath(), json);
           errors.addAll(sqlv.getIssues());

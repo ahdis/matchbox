@@ -1378,13 +1378,15 @@ public class MatchboxEngine extends ValidationEngine {
 	 * {@link ValidationEngine#fetch} converts the resource of the context to the element model on every call (it
 	 * composes the resource to JSON and parses it). With ch-elm, whose invariants resolve ConceptMaps of up to 220 KB,
 	 * that is 14 conversions and about 45% of the CPU time of a validation. The patched InstanceValidator calls fetch()
-	 * once per URL and validation; the {@link #setFetchCacheMaxSize(int) last used} converted resources are also kept
+	 * once per URL and validation for the resources it finds; the {@link #setFetchCacheMaxSize(int) last used} converted resources are also kept
 	 * per engine, across validations. Each call gets a copy, so the validator can decorate it (parents, slices,
 	 * messages).
 	 * <p>
 	 * The kept element is never handed out, it is only copied, under its lock: the element model isn't thread-safe
 	 * (e.g. {@code NamedItemList} builds its name map lazily), so concurrent validations must not navigate a shared
-	 * element. The copies share no mutable state with it (the narrative is copied too, see {@code Element.copyValues}).
+	 * element. The copies share no mutable state with it: the narrative is copied too, and only the parser's source
+	 * object ({@code nativeObject}) is shared, which the validator doesn't change (the ViewDefinition check works on
+	 * its own copy), see {@code Element.copyValues}.
 	 * <p>
 	 * This assumes that the content of a resource of the context doesn't change after {@code fetchResource()}
 	 * returned it; a resource that is replaced is a new instance and is converted again.
