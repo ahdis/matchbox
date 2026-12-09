@@ -31,10 +31,14 @@ update changes the upstream class.
 
 ## Changing a copy (kinds 1 and 2) or a file that still follows a starter file (kind 3)
 
-- Mark each change with a comment that contains `matchbox patch` (case-insensitive, `grep -i "matchbox patch"` finds
-  them all), the reason and the issue. Close a block with `// END matchbox patch` (or `matchbox patch end`), e.g.
-  `// matchbox patch: <why> (#NNN)` … `// END matchbox patch`. Unmarked changes get lost in the next update, or can't
-  be told apart from upstream code.
+- Mark a new change with `// matchbox patch: <why> (#NNN)`, and close a block with `// END matchbox patch`. Unmarked
+  changes get lost in the next update, or can't be told apart from upstream code.
+- The existing patches don't follow one form. Besides `matchbox patch` (in any case) there are `MATCHBOX FIX`,
+  `matchbox-patch`, `matchbox-engine PATCH`, `MATCHBOX:`, `// matchbox …`, `added by matchbox`, a bare
+  `// patch https://github.com/ahdis/matchbox/issues/…`, and patches without the word matchbox (e.g.
+  `NpmPackageVersionResourceEntity`: `// FIXME added both function`). `grep -n -i -E 'matchbox|ahdis'` in a copy finds most of them, but only a diff
+  against the upstream class (see "Comparing with upstream") finds all. Don't rewrite old markers in passing: that
+  changes lines the next merge has to carry.
 - Document it. For a core class, add or update the row of the class in the table of `udpatecoreversion.md` (class,
   what the patch does, issue). For a HAPI FHIR class, the comment in the class, the HAPI FHIR part of
   `udpatecoreversion.md` or `updatehapi.sh`, and the changelog entry. For starter code, the comment is enough.
@@ -62,5 +66,6 @@ Then show the class with `git -C ../org.hl7.fhir.core show <fhir.core.version>:<
 root `pom.xml`. If a class exists in several HAPI FHIR modules (e.g. `ResourceParameter` in `hapi-fhir-client` and
 `hapi-fhir-server`), the server one is the right one.
 
-When reviewing a change to these files, check three things. The markers and the documentation are there. The diff
+When reviewing a change to these files, check three things. New changes are marked `matchbox patch` and documented
+(don't flag the older marker forms above). The diff
 touches only the patch, compared with upstream as above. And the other copies got the same patch.

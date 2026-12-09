@@ -31,7 +31,9 @@ hunks. Read `CLAUDE.md` and the rules in `.claude/rules/` that match the files.
 
 Patched classes (`matchbox-engine/.../org/hl7/fhir/**`, `matchbox-server/.../ca/uhn/fhir/**`,
 `matchbox-server/.../org/hl7/fhir/**`), see `.claude/rules/patched-classes.md`:
-- Every change is marked `matchbox patch` and documented (table in `udpatecoreversion.md` for core classes).
+- Every new change is marked `// matchbox patch: …` and documented (table in `udpatecoreversion.md` for core classes).
+  Older patches use other marker forms or none (listed in the rule): don't flag those, and find patches by diffing
+  against upstream, not by grepping for a marker.
 - The diff touches only the patch: no reformatting or clean-up of upstream code. Compare with the upstream class of
   the version in `pom.xml`, as described at the end of `.claude/rules/patched-classes.md`, with the clones your
   brief names. The rule says which files are copies, which come from hapi-fhir-jpaserver-starter and which are
