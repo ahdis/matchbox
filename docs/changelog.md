@@ -1,5 +1,16 @@
 2026/12/xx Release 5.0.1
 
+- Upgrade to FHIR Core [7.0.10](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.10) (from 7.0.9),
+  e.g. stricter checks: FHIRPath type names in `is`, `as` and `ofType` are case sensitive (`as String` is
+  `System.String`), narratives are read as a browser reads them (xhtml that an XML reader and a browser read
+  differently is reported), the expansion in a ValueSet is compared with the validator's own expansion of the
+  compose, `xml`, `json` and `ttl` are only accepted in `CapabilityStatement.format`; html in markdown is reported as
+  CommonMark reads it; a FHIRPath sweep (equality, `div` and `mod`, Quantity arithmetic, `toDate()`, function
+  arguments evaluated against `$this` in the R4 and R4B engines). The fetch cache of `resolve()`, the OID registry
+  loaded once and the copy of the narrative in `Element.copy()` are done upstream: the matchbox patches are removed,
+  and `MatchboxEngine` uses the fetch cache of `ValidationEngine` (`setFetchCacheMaxSize()`,
+  `getFetchCacheUrls()` and `clearFetchCache()` are kept). The R4 and R4B search parameter extractors keep
+  evaluating function arguments against the function's input, as HAPI FHIR does
 - Upgrade to FHIR Core [7.0.9](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.9) (from 7.0.8), e.g.
   stricter checks: txt-1 (`htmlChecks()`) fails a narrative with a `p`, table or list inside a `p`, and FHIRPath
   `extension()` is typed as a collection, which may raise new warnings on invariants that treat `extension('x')` as a
