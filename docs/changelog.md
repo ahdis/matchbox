@@ -11,6 +11,11 @@
   and `MatchboxEngine` uses the fetch cache of `ValidationEngine` (`setFetchCacheMaxSize()`,
   `getFetchCacheUrls()` and `clearFetchCache()` are kept). The R4 and R4B search parameter extractors keep
   evaluating function arguments against the function's input, as HAPI FHIR does
+- Development: the Claude Code setup follows the one of org.hl7.fhir.core. `/pre-pr-review` reviews a branch with
+  fresh-context `matchbox-reviewer` agents before a PR (patched core and HAPI FHIR classes, concurrency, endpoints,
+  validation results, tests), rules for the patched classes, the per-version copies and the tests load with the
+  files they apply to, the `regex` skill checks regexes for ReDoS. `CLAUDE.md` is shorter and points to `docs/` and
+  `.claude/README.md`; it was named `Claude.md`, which Claude Code only found on a case-insensitive file system
 - Upgrade to FHIR Core [7.0.9](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.9) (from 7.0.8), e.g.
   stricter checks: txt-1 (`htmlChecks()`) fails a narrative with a `p`, table or list inside a `p`, and FHIRPath
   `extension()` is typed as a collection, which may raise new warnings on invariants that treat `extension('x')` as a
