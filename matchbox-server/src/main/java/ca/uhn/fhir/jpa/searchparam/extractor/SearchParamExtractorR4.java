@@ -103,6 +103,9 @@ public class SearchParamExtractorR4 extends BaseSearchParamExtractor implements 
 		IWorkerContext worker = new HapiWorkerContext(getContext(),
 			new NoAllStructureDefinitionsValidationSupport(getContext(), getContext().getValidationSupport()));
 		myFhirPathEngine = new FHIRPathEngine(worker);
+		// matchbox: since org.hl7.fhir.core 7.0.10 the R4/R4B FHIRPathEngine evaluates function arguments against $this,
+		// as FHIRPath says; keep evaluating them against the function's input, as HAPI FHIR (built with core 6) does
+		myFhirPathEngine.setLegacyFunctionArgumentFocus(true);
 //		myFhirPathEngine.setHostServices(new SearchParamExtractorR4HostServices());
 
 		myParsedFhirPathCache = CacheFactory.build(TimeUnit.MINUTES.toMillis(10));
