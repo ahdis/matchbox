@@ -238,6 +238,9 @@ matchbox-server/src/main/resources/static/prerendered-routes.json
 repomix-output.xml
 repomix.config.json
 
-# Claude Code: local settings and worktrees stay local, the project skills are shared
+# Claude Code: local settings and worktrees stay local, the skills, agents, rules and README of .claude are shared
 .claude/*
 !.claude/skills/
+!.claude/agents/
+!.claude/rules/
+!.claude/README.md
