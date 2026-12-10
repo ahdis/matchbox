@@ -254,8 +254,8 @@ class FetchCacheTest {
 	}
 
 	/**
-	 * A FHIRPath expression that resolves the same URL several times fetches it once per validation (the patched
-	 * InstanceValidator.ValidatorHostServices.resolveReference uses the fetch cache of the validation). Like in the
+	 * A FHIRPath expression that resolves the same URL several times fetches it once per validation
+	 * (InstanceValidator.ValidatorHostServices.resolveReference uses the fetch cache of the validation). Like in the
 	 * reference validation, only resources that were found are kept: a URL that isn't found is fetched again.
 	 */
 	@Test

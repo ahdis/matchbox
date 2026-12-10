@@ -54,7 +54,7 @@ class R5ValidationTests {
 		final var errors = this.expectInvalid(invalidCareplan, FhirFormat.XML, "http://hl7" +
 			".org/fhir/StructureDefinition/CarePlan");
 		assertEquals(2, errors.size());
-		assertTrue(errors.get(0).getDetails().getText().startsWith("The value provided ('non-existent-code') was not found in the value set 'Care Plan Intent' (http://hl7.org/fhir/ValueSet/care-plan-intent|5.0.0)") || errors.get(1).getDetails().getText().startsWith("The value provided ('non-existent-code') was not found in the value set 'Care Plan Intent' (http://hl7.org/fhir/ValueSet/care-plan-intent|5.0.0)") );
+		assertTrue(errors.get(0).getDetails().getText().startsWith("The value provided ('non-existent-code') is not in the value set 'Care Plan Intent' (http://hl7.org/fhir/ValueSet/care-plan-intent|5.0.0)") || errors.get(1).getDetails().getText().startsWith("The value provided ('non-existent-code') is not in the value set 'Care Plan Intent' (http://hl7.org/fhir/ValueSet/care-plan-intent|5.0.0)") );
 	}
 
 	/**
@@ -71,7 +71,7 @@ class R5ValidationTests {
 		final String invalidMeasure = this.measureRaw.replace("{{STATUS}}", "non-existent-code");
 		final var errors = this.expectInvalid(invalidMeasure, FhirFormat.XML, "http://hl7.org/fhir/StructureDefinition/Measure");
 		assertEquals(2, errors.size());
-		assertTrue(errors.get(0).getDetails().getText().startsWith("The value provided ('non-existent-code') was not found in the value set 'PublicationStatus'") || errors.get(1).getDetails().getText().startsWith("The value provided ('non-existent-code') was not found in the value set 'PublicationStatus'"));
+		assertTrue(errors.get(0).getDetails().getText().startsWith("The value provided ('non-existent-code') is not in the value set 'PublicationStatus'") || errors.get(1).getDetails().getText().startsWith("The value provided ('non-existent-code') is not in the value set 'PublicationStatus'"));
 	}
 	
 	/**

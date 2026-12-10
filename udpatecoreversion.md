@@ -53,7 +53,7 @@ All matchbox-specific patches are marked with `matchbox patch` comments in the s
 
 ### Patched files and their patches
 
-The following files have matchbox-specific patches (as of the 7.0.9 update, versionless R6 modules):
+The following files have matchbox-specific patches (as of the 7.0.10 update, versionless R6 modules):
 
 | File | Patch Description | Issue |
 |------|------------------|-------|
@@ -71,20 +71,25 @@ The following files have matchbox-specific patches (as of the 7.0.9 update, vers
 | `BaseLoaderRN.java`, `R3/R4/R4B/R5ToRNLoader.java` | `skipNarrative`: don't parse the narrative | #614 |
 | `FilesystemPackageCacheManager.java` | Core, terminology, extensions and xver packages from the classpath | packages |
 | `ProfileUtilities.java` | findProfile | #424 |
-| `Element.java` | Type of converted choice elements in `convertToElement`; `copy()` copies the xhtml (done upstream for R5 only), and `resourceDefinition`, `nativeObject`, `webPath`, `ignorePropertyOrder` (core PR #2711) | FML, concurrency, fetch cache |
+| `Element.java` | Type of converted choice elements in `convertToElement` | FML |
 | `XmlParser.java` | ST.r2b datatype handling, whitespace of non string types for CDA | #439 |
 | `FHIRPathHostServices.java` | FML resolve() in Bundle, conformsTo context | #359 |
 | `StructureMapTools.java` | `actualType` given as the alias of a structure (no `matchbox patch` marker) | #67 |
 | `TestDataFactory.java` | 3-param lookup | core #1942 |
 | `BaseValidator.java` | ruleInv suppression uses invId instead of theMessage | Validation |
 | `BundleValidator.java` | Profile-based validation of document bundle entries | #348 |
-| `InstanceValidator.java` | resolve() through the fetch cache (found resources only), OID registry loaded once, ViewDefinition check on a copy of the JSON (core PR #2711), warnings of referenced resources don't fail the referrer (#543), xver extensions (#138), resolveReferencesInBundle (#359) | Multiple |
+| `InstanceValidator.java` | warnings of referenced resources don't fail the referrer (#543), xver extensions (#138), resolveReferencesInBundle (#359) | Multiple |
 
 matchbox-server overrides HAPI FHIR classes that HAPI builds with an older core: `HapiWorkerContext` (DSTU3, R4, R4B,
 R5), `WorkerContextValidationSupportAdapter` and `TermReadSvcImpl` (the version convertors have no conversion path
 since 7.0.2). The R5 `HapiWorkerContext` has a `matchbox patch`: `getDefinitionsVersion()` returns 0 instead of
 throwing HAPI-2861, the R5 `FHIRPathEngine` asks for it in its constructor since 7.0.7. Compiling and the bytecode scan
-don't find this kind of break, only starting a server of that FHIR version does (`MatchboxApiR5Test`).
+don't find this kind of break, only starting a server of that FHIR version does (`MatchboxApiR5Test`). The R4 and
+R4B `SearchParamExtractor` call `setLegacyFunctionArgumentFocus(true)` on their `FHIRPathEngine` (since 7.0.10),
+to evaluate function arguments as HAPI FHIR does.
+
+Since 7.0.10 `ValidationEngine` has the fetch cache that `MatchboxEngine` had (`fetch()`, `setFetchCacheMaxSize()`),
+`MatchboxEngine` inherits it.
 
 ### Strategy for re-applying patches
 

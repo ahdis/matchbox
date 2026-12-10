@@ -381,11 +381,11 @@ class CdaToFhirTransformTests {
               continue;
             }
 				if (vm.getDetails().getText().startsWith(
-						"The value provided ('it-IT') was not found in the value set 'All Languages'")) {
+						"The value provided ('it-IT') is not in the value set 'All Languages'")) {
 					continue;
 				}
         if (vm.getDetails().getText().startsWith(
-                "The value provided ('ASSIGNED') was not found in the value set 'RoleClassAssignedEntity'")) {
+                "The value provided ('ASSIGNED') is not in the value set 'RoleClassAssignedEntity'")) {
               continue;
             }
         
