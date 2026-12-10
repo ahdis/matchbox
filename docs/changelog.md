@@ -1,5 +1,9 @@
 2026/12/xx Release 5.0.1
 
+- Tests: `FetchCacheTest` checks that a copy from the fetch cache keeps what the composer doesn't write (the
+  definition of an additional resource, the parser's source JSON, `webPath`, `ignorePropertyOrder`), and that
+  `resolve()` of a URL that isn't found is fetched again in the same validation (hapifhir/org.hl7.fhir.core#2711,
+  in core 7.0.10)
 - Upgrade to FHIR Core [7.0.10](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.10) (from 7.0.9),
   e.g. stricter checks: FHIRPath type names in `is`, `as` and `ofType` are case sensitive (`as String` is
   `System.String`), narratives are read as a browser reads them (xhtml that an XML reader and a browser read

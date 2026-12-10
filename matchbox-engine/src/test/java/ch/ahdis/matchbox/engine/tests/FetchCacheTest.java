@@ -87,6 +87,33 @@ class FetchCacheTest {
 		for (int i = 0; i < concepts.size(); i++) {
 			assertEquals(i, concepts.get(i).getIndex());
 		}
+
+		// what the composer doesn't write, but the validator reads (the parser's source object for the ViewDefinition
+		// checks), is kept too
+		assertNotNull(second.getNativeObject());
+		assertNotNull(concepts.get(0).getNativeObject());
+	}
+
+	/**
+	 * The copy keeps what the parser recorded but the composer doesn't write, e.g. the definition of an additional
+	 * resource.
+	 */
+	@Test
+	void testCopyKeepsWhatTheComposerDoesntWrite() throws Exception {
+		final var codeSystem = this.engine.getContext().fetchResource(CodeSystem.class, URL,
+																						  VersionResolutionRules.defaultRule());
+		final Element original = new ObjectConverter(this.engine.getContext()).convert(codeSystem);
+		original.setResourceDefinition("http://example.org/fhir/StructureDefinition/additional-resource");
+		original.setWebPath("codesystem-administrative-gender.html");
+		original.setIgnorePropertyOrder(true);
+
+		final Element copy = original.copy(EnumSet.allOf(Base.CopyObjectOptions.class));
+		assertEquals(original.getResourceDefinition(), copy.getResourceDefinition());
+		assertEquals(original.getWebPath(), copy.getWebPath());
+		assertTrue(copy.isIgnorePropertyOrder());
+		assertTrue(copy.getChildrenByName("concept").get(0).isIgnorePropertyOrder());
+		assertNotNull(original.getNativeObject());
+		assertSame(original.getNativeObject(), copy.getNativeObject());
 	}
 
 	@Test
@@ -227,18 +254,23 @@ class FetchCacheTest {
 	}
 
 	/**
-	 * A FHIRPath expression that resolves the same URL several times fetches it once per validation (the patched
-	 * InstanceValidator.ValidatorHostServices.resolveReference uses the fetch cache of the validation).
+	 * A FHIRPath expression that resolves the same URL several times fetches it once per validation
+	 * (InstanceValidator.ValidatorHostServices.resolveReference uses the fetch cache of the validation). Like in the
+	 * reference validation, only resources that were found are kept: a URL that isn't found is fetched again.
 	 */
 	@Test
 	void testAValidationFetchesAUrlOnce() throws Exception {
 		final AtomicInteger fetches = new AtomicInteger();
+		final AtomicInteger unknownFetches = new AtomicInteger();
+		final String unknownUrl = "http://example.org/fhir/CodeSystem/fetch-test-unknown";
 		final MatchboxEngine counting = new MatchboxEngine(this.engine) {
 			@Override
 			public Element fetch(final IResourceValidator validator, final Object appContext, final String url)
 					throws IOException {
 				if (TEST_URL.equals(url)) {
 					fetches.incrementAndGet();
+				} else if (unknownUrl.equals(url)) {
+					unknownFetches.incrementAndGet();
 				}
 				return super.fetch(validator, appContext, url);
 			}
@@ -250,8 +282,9 @@ class FetchCacheTest {
 			 "type":"Patient","baseDefinition":"http://hl7.org/fhir/StructureDefinition/Patient","derivation":"constraint",
 			 "differential":{"element":[{"id":"Patient","path":"Patient","constraint":[
 			   {"key":"fct-1","severity":"error","human":"resolves","expression":"%1$s.concept.count() = %2$d and %1$s.concept.where(code = 'c3').exists()"},
-			   {"key":"fct-2","severity":"error","human":"fails","expression":"%1$s.concept.count() = 99"}]}]}}
-			""".formatted(resolve, TEST_CONCEPTS);
+			   {"key":"fct-2","severity":"error","human":"fails","expression":"%1$s.concept.count() = 99"},
+			   {"key":"fct-3","severity":"error","human":"unknown","expression":"'%3$s'.resolve().empty() and '%3$s'.resolve().empty()"}]}]}}
+			""".formatted(resolve, TEST_CONCEPTS, unknownUrl);
 		final var sd = (StructureDefinition) new org.hl7.fhir.r4.formats.JsonParser().parse(profile);
 		counting.addCanonicalResource(counting.createSnapshot(sd));
 
@@ -266,6 +299,7 @@ class FetchCacheTest {
 			assertEquals(1, errors.size(), () -> "errors: " + errors);
 			assertTrue(errors.get(0).contains("fct-2"), errors.get(0));
 			assertEquals(validation, fetches.get(), "three resolve() of the same URL, one fetch per validation");
+			assertEquals(2 * validation, unknownFetches.get(), "a URL that isn't found isn't kept");
 		}
 	}
 
