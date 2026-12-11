@@ -1,5 +1,10 @@
 2026/12/xx Release 5.0.1
 
+- Security: Thymeleaf 3.1.7 (from 3.1.5) brings ognl 3.4.17 instead of 3.3.4 (CVE-2026-113730); the image of this
+  release has the Debian updates of util-linux (CVE-2026-53613) and glibc (CVE-2026-136270) that the 5.0.0 image
+  lacks. The 503 of `/core/validate` answers with a fixed message instead of the message of the exception (CodeQL
+  `java/error-message-exposure`). The daily scan of the released image uploads its findings to the Security tab
+  (category `trivy-release`), not only to Zulip
 - Validation: without a terminology server (`txServer: n/a`) or with `txServerCache: false`, an engine for an IG
   shared the terminology cache of the main engine (#721); `txServerCache: false` doesn't turn off the cache for the
   validation of several codes at once. With two versions of a package that have different versions of a code system,

@@ -67,7 +67,8 @@
         <hibernate_version>7.2.25.Final</hibernate_version>
         <!-- Tomcat version of Spring Boot, aligned for all embedded Tomcat modules -->
         <tomcat_version>11.0.27</tomcat_version>
-                <thymeleaf.version>3.1.5.RELEASE</thymeleaf.version>
+        <!-- 3.1.6 and later use ognl 3.4 (CVE-2026-113730 in ognl 3.3.4) -->
+        <thymeleaf.version>3.1.7.RELEASE</thymeleaf.version>
         <testcontainers_version>1.21.4</testcontainers_version>
         <ucum_version>1.0.10</ucum_version>
 
