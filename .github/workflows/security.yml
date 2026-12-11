@@ -138,7 +138,7 @@ jobs:
         uses: aquasecurity/trivy-action@8f28faec26515256b6d22074d1d2a8986f4cbd87
         with:
           scan-type: 'fs'
-          ignore-unfixed: true
+          ignore-unfixed: false
           format: 'json'
           output: 'trivy-results.json'
           version: 'v0.76.1'
@@ -193,7 +193,7 @@ jobs:
         with:
           scan-type: 'image'
           image-ref: 'matchbox:scan'
-          ignore-unfixed: true
+          ignore-unfixed: false
           format: 'json'
           output: 'trivy-image-results.json'
           version: 'v0.76.1'
