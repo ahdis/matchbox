@@ -45,7 +45,7 @@ jobs:
         with:
           scan-type: 'image'
           image-ref: ghcr.io/ahdis/matchbox:${{ steps.release.outputs.tag }}
-          ignore-unfixed: true
+          ignore-unfixed: false
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
           format: 'json'
