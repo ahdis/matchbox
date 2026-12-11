@@ -82,7 +82,7 @@ public class CoreValidationWs {
 							| OnDemandIgInstaller.IgInstallationException e) {
 			return error(HttpStatus.BAD_REQUEST, e.getMessage());
 		} catch (final MatchboxValidationService.EngineNotInitializedException e) {
-			return error(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+			return error(HttpStatus.SERVICE_UNAVAILABLE, MatchboxValidationService.EngineNotInitializedException.MESSAGE);
 		} catch (final Exception e) {
 			// The message of an unexpected exception is not for the client (it can have paths, SQL or class names): the
 			// client gets an id, and the log has the exception with this id
