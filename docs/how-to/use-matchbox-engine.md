@@ -11,7 +11,7 @@ create engines, load implementation guides, validate and transform. If you have 
 <dependency>
     <groupId>health.matchbox</groupId>
     <artifactId>matchbox-engine</artifactId>
-    <version>5.0.0</version>
+    <version>5.0.1</version>
 </dependency>
 ```
 
