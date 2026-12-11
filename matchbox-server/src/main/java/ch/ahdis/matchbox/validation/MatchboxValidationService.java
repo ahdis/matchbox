@@ -232,7 +232,7 @@ public class MatchboxValidationService {
 		// A reload may have been started in the meantime: the profile is then not unknown, the engine is only not
 		// ready yet, and the same request may succeed later.
 		if (!this.matchboxEngineSupport.isInitialized()) {
-			throw new EngineNotInitializedException(EngineNotInitializedException.MESSAGE);
+			throw new EngineNotInitializedException();
 		}
 		if (structureDefinition == null) {
 			throw new MatchboxEngineCreationException(
@@ -288,11 +288,11 @@ public class MatchboxValidationService {
 	 * is being (re)loaded. Unlike the other failures of {@link #prepare}, the same request may succeed later.
 	 */
 	public static class EngineNotInitializedException extends MatchboxEngineCreationException {
-		/** The message for the client, the same for every occurrence. */
+		/** The message, for the client: always the same, the endpoints can answer with it. */
 		public static final String MESSAGE = "Validation engine not initialized, please try again";
 
-		public EngineNotInitializedException(final String message) {
-			super(message);
+		public EngineNotInitializedException() {
+			super(MESSAGE);
 		}
 	}
 
