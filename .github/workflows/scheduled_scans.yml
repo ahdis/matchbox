@@ -2,7 +2,8 @@ name: Scheduled scan of the released image
 
 # Scans the published Docker image of the newest release every day: vulnerabilities that are found after a release
 # don't show up in the security checks of the branch (security.yml), which scan a new build with the latest OS updates.
-# A finding in the image, or a failure of this workflow, is posted to Zulip.
+# The findings go to the Security tab (category 'trivy-release'). A finding in the image, or a failure of this workflow,
+# is posted to Zulip.
 
 on:
   workflow_dispatch:
@@ -14,12 +15,20 @@ jobs:
     name: Scan the image of the newest release
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
+      security-events: write
     outputs:
       tag: ${{ steps.release.outputs.tag }}
       findings: ${{ steps.findings.outputs.findings }}
 
     steps:
+      # upload-sarif reads the repository for the locations of the findings
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       # The newest release, also a pre-release. Its image is in ghcr.io from 5.0.0 on (the release candidates are only in
       # the Google Artifact Registry): the scan fails until 5.0.0 is released
       - name: Find the newest release
@@ -36,24 +45,34 @@ jobs:
         with:
           scan-type: 'image'
           image-ref: ghcr.io/ahdis/matchbox:${{ steps.release.outputs.tag }}
-          ignore-unfixed: true
+          ignore-unfixed: false
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
-          format: 'table'
-          output: 'trivy-image-results.txt'
+          format: 'json'
+          output: 'trivy-image-results.json'
           version: 'v0.76.1'
           cache: false
         env:
           TRIVY_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-db:2,public.ecr.aws/aquasecurity/trivy-db:2
           TRIVY_JAVA_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-java-db:1,public.ecr.aws/aquasecurity/trivy-java-db:1
 
-      - name: Print the Trivy results and list the findings
+      - name: Print the Trivy results, convert them to SARIF and list the findings
         id: findings
-        if: always()
+        if: always() && hashFiles('trivy-image-results.json') != ''
         run: |
-          cat trivy-image-results.txt || true
-          FINDINGS=$(grep -oE '(CVE|GHSA)-[0-9a-z-]+' trivy-image-results.txt | sort -u | paste -sd ' ' -)
+          trivy convert --format table trivy-image-results.json
+          trivy convert --format sarif --output trivy-image-results.sarif trivy-image-results.json
+          FINDINGS=$(jq -r '[.Results[]?.Vulnerabilities[]?.VulnerabilityID] | unique | join(" ")' trivy-image-results.json)
           echo "findings=$FINDINGS" >> "$GITHUB_OUTPUT"
+
+      # In its own category: a finding is closed when the scan of a later run no longer reports it, e.g. after a release
+      # with the fix
+      - name: Upload the Trivy results to the GitHub Security tab
+        if: always() && hashFiles('trivy-image-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: 'trivy-image-results.sarif'
+          category: 'trivy-release'
 
   zulip:
     name: Post to Zulip

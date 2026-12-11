@@ -39,6 +39,21 @@ class CoreValidationWsTest {
 	}
 
 	/**
+	 * While the engine is not initialized, the client gets HTTP 503 with the fixed message.
+	 */
+	@Test
+	void engineNotInitializedIsServiceUnavailable() {
+		final var validationService = mock(MatchboxValidationService.class);
+		when(validationService.newContext(any())).thenThrow(
+			new MatchboxValidationService.EngineNotInitializedException());
+
+		final var response = new CoreValidationWs(validationService).validate(REQUEST);
+
+		assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+		assertEquals(MatchboxValidationService.EngineNotInitializedException.MESSAGE, response.getBody());
+	}
+
+	/**
 	 * An invalid request is answered with what is wrong in it.
 	 */
 	@Test

@@ -68,11 +68,11 @@ Change the tag of the image and start a new container with it. From Matchbox 5.0
 `europe-west6-docker.pkg.dev/ahdis-ch/ahdis/matchbox`).
 
 ```bash
-docker pull ghcr.io/ahdis/matchbox:v5.0.0
+docker pull ghcr.io/ahdis/matchbox:v5.0.1
 docker rm -f matchbox
 docker run -d --name matchbox -p 8080:8080 -m 4g \
   -v ${PWD}/config:/config \
-  ghcr.io/ahdis/matchbox:v5.0.0
+  ghcr.io/ahdis/matchbox:v5.0.1
 ```
 
 With docker-compose, change the `image` of the `matchbox` service, then run `docker-compose pull` and
@@ -99,7 +99,7 @@ If you [built an image with pre-installed packages](build-custom-image.md), chan
 build it again. The packages are installed during the build by the new version:
 
 ```dockerfile
-FROM ghcr.io/ahdis/matchbox:v5.0.0
+FROM ghcr.io/ahdis/matchbox:v5.0.1
 ```
 
 ## Upgrade matchbox-engine
@@ -110,7 +110,7 @@ Change the version of the dependency:
 <dependency>
     <groupId>health.matchbox</groupId>
     <artifactId>matchbox-engine</artifactId>
-    <version>5.0.0</version>
+    <version>5.0.1</version>
 </dependency>
 ```
 
