@@ -1,4 +1,4 @@
-2026/12/xx Release 5.0.1
+2026/12/11 Release 5.0.1
 
 - Security: Thymeleaf 3.1.7 (from 3.1.5) brings ognl 3.4.17 instead of 3.3.4 (CVE-2026-113730); the image of this
   release has the Debian updates of util-linux (CVE-2026-53613) and glibc (CVE-2026-136270) that the 5.0.0 image
