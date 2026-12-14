@@ -1,5 +1,8 @@
 2026/12/xx Release 5.0.1
 
+- matchbox-engine: `MatchboxEngine.validate()` without a profile (`profileUrl` null) validates against the resource
+  type only, as documented; it threw a NullPointerException after the validation. An unknown profile throws a
+  `FHIRException` that names the profile, instead of a NullPointerException
 - Tests: `FetchCacheTest` checks that a copy from the fetch cache keeps what the composer doesn't write (the
   definition of an additional resource, the parser's source JSON, `webPath`, `ignorePropertyOrder`), and that
   `resolve()` of a URL that isn't found is fetched again in the same validation (hapifhir/org.hl7.fhir.core#2711,
