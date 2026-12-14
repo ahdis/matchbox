@@ -49,8 +49,9 @@ jobs:
         with:
           scan-type: 'image'
           image-ref: 'matchbox:scan'
-          # Only a finding with a fix blocks the release: one without a fix (e.g. a Debian package that has no update)
-          # can't be fixed by a new build. The scans of security.yml and scheduled_scans.yml report those too.
+          # Only a finding with a fix (status 'fixed') stops the release; the others (affected, fix_deferred,
+          # will_not_fix, end_of_life, ...) can't be fixed by a new build. The scans of security.yml and
+          # scheduled_scans.yml report them too.
           ignore-unfixed: true
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
