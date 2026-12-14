@@ -61,7 +61,7 @@ The following files have matchbox-specific patches (as of the 7.0.10 update, ver
 | `BaseWorkerContext.java` | `retain()`: objects kept alive as long as the context and its copies | memory |
 | `BaseWorkerContext.java` | Locale handling (preserve locale across engine copies) | #425 |
 | `BaseWorkerContext.java` | `copy()` copies the inner sets/maps of `oidCacheManual` and `validationCache` (`allResourcesById` is copied upstream since 7.0.2) | #608 |
-| `BaseWorkerContext.java` | `copy()` gives the copy its own `TerminologyCache` (in the same folder) instead of sharing the original's | #721 |
+| `BaseWorkerContext.java` | `copy()` gives the copy its own memory only `TerminologyCache` instead of sharing the original's | #721 |
 | `BaseWorkerContext.java` | Duplicate resource handling (no exception for duplicates) | #227, #452 |
 | `BaseWorkerContext.java` | `registerOids()`, `getResourceVersion()` for lazy loaded proxies | #627 |
 | `BaseWorkerContext.java` | Remove the narrative of resources loaded from packages | #566 |

@@ -1,10 +1,11 @@
 2026/12/xx Release 5.0.1
 
-- Validation: an engine for an IG has its own terminology cache instead of sharing the one of the main engine
-  (#721). With two versions of a package that have different versions of a code system, the result of the
-  validation of a Coding without a version depended on the engine that had validated the code first. A copy of an
-  engine (`new MatchboxEngine(engine)`) keeps the cache folder of the original, but starts with an empty memory
-  cache; each engine kept in memory has its own memory cache
+- Validation: without a terminology server (`txServer: n/a`), an engine for an IG shared the terminology cache of
+  the main engine (#721). With two versions of a package that have different versions of a code system, the result
+  of the validation of a Coding without a version depended on the engine that had validated the code first. A copy
+  of an engine (`new MatchboxEngine(engine)`) now has its own cache, in memory only: a copy of an engine with a cache
+  folder needs `useTxCacheFolder()` to keep its cache in the folder (matchbox-server already set the folder of each
+  engine)
 - Tests: `FetchCacheTest` checks that a copy from the fetch cache keeps what the composer doesn't write (the
   definition of an additional resource, the parser's source JSON, `webPath`, `ignorePropertyOrder`), and that
   `resolve()` of a URL that isn't found is fetched again in the same validation (hapifhir/org.hl7.fhir.core#2711,

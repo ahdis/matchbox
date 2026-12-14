@@ -279,4 +279,7 @@ Code validation results are cached in a `TerminologyCache`. Since org.hl7.fhir.c
 in memory only until `initTxCache(folder)` is called. matchbox-server writes it to a folder per terminology server when
 the validation parameter `txServerCache` is `true` (the default), and disables the caching when it is `false`. With
 matchbox-engine, `engine.useTxCacheFolder(folder)` stores the cache in a folder, `engine.disableTxCache()` disables it
-(`engine.initTxCache(folder)` is deprecated).
+(`engine.initTxCache(folder)` is deprecated). A copy of an engine (`new MatchboxEngine(engine)`, an engine for an IG in
+matchbox-server) has its own cache, in memory only until its folder is set: the cache key of a Coding without a
+version doesn't contain the code system version, so engines with different versions of a code system can't share a
+cache (#721).

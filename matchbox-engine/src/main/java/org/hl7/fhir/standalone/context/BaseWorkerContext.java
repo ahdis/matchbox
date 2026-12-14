@@ -435,12 +435,13 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
       txLog = other.txLog;
       canRunWithoutTerminology = other.canRunWithoutTerminology;
       noTerminologyServer = other.noTerminologyServer;
-      // matchbox patch: a copy gets its own terminology cache, in the same folder if the original has one (#721).
-      // The cache key of a Coding without a version doesn't contain the code system version the context resolves it
-      // to, so a shared cache gave a copy the results of another copy that has another version of the code system.
+      // matchbox patch: a copy gets its own memory only terminology cache (#721), as a new context does; initTxCache()
+      // gives it a folder. The cache key of a Coding without a version doesn't contain the code system version the
+      // context resolves it to, so a shared cache gave a copy the results of another copy that has another version of
+      // the code system.
       if (other.txCache != null) {
         try {
-          txCache = new TerminologyCache(lock, other.txCache.getFolder(), this);
+          txCache = new TerminologyCache(this, null, this);
         } catch (IOException e) {
           throw new FHIRException(e);
         }

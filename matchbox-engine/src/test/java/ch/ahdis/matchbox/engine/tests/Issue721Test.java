@@ -56,17 +56,18 @@ class Issue721Test {
 	}
 
 	/**
-	 * A copy keeps the folder of the terminology cache of the original, if it has one.
+	 * The terminology cache of a copy is in memory only, also if the original keeps its cache in a folder: the caller
+	 * sets the folder of the copy (as matchbox-server does), so that the copy doesn't read the folder a second time.
 	 */
 	@Test
-	void copiesKeepTheFolderOfTheTerminologyCache(final @TempDir Path folder) throws Exception {
-		assertNull(this.main.getContext().getTxCache().getFolder());
-		assertNull(new MatchboxEngine(this.main).getContext().getTxCache().getFolder());
-
+	void copiesHaveAMemoryOnlyTerminologyCache(final @TempDir Path folder) throws Exception {
 		final MatchboxEngine withFolder = new MatchboxEngine(this.main);
 		withFolder.useTxCacheFolder(folder.toString());
 		final MatchboxEngine copy = new MatchboxEngine(withFolder);
 		assertNotSame(withFolder.getContext().getTxCache(), copy.getContext().getTxCache());
+		assertNull(copy.getContext().getTxCache().getFolder());
+
+		copy.useTxCacheFolder(folder.toString());
 		assertEquals(folder.toString(), copy.getContext().getTxCache().getFolder());
 	}
 
