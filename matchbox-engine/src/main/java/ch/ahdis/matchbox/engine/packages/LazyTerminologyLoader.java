@@ -24,6 +24,8 @@ import org.hl7.fhir.utilities.json.model.JsonObject;
 import org.hl7.fhir.utilities.json.parser.JsonParser;
 import org.hl7.fhir.utilities.npm.NpmPackage;
 import org.hl7.fhir.utilities.npm.NpmPackage.PackageResourceInformation;
+import org.jspecify.annotations.NullUnmarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Registers the terminology resources (CodeSystem, ValueSet, NamingSystem, ConceptMap) of a package as
@@ -53,7 +55,7 @@ public final class LazyTerminologyLoader {
 	 * NpmPackage builds the path with Utilities.path(), i.e. with the file separator of the platform
 	 * ({@code @package\file.json} on Windows).
 	 */
-	public static String getPackageFolderFilename(final PackageResourceInformation pri) {
+	public static @Nullable String getPackageFolderFilename(final PackageResourceInformation pri) {
 		final String filename = pri.getFilename() == null ? null : pri.getFilename().replace(File.separatorChar, '/');
 		if (filename == null || !filename.startsWith(PACKAGE_FOLDER_PREFIX)
 			|| filename.indexOf('/', PACKAGE_FOLDER_PREFIX.length()) >= 0) {
@@ -72,7 +74,7 @@ public final class LazyTerminologyLoader {
 	/**
 	 * The OIDs of a CodeSystem or NamingSystem, see {@link #readOids}.
 	 */
-	public record OidRegistration(String resourceType, String url, String version, Set<String> oids) {
+	public record OidRegistration(String resourceType, String url, @Nullable String version, Set<String> oids) {
 
 		public void registerIn(final SimpleWorkerContext context) {
 			context.registerOids(this.resourceType, this.url, this.version, this.oids);
@@ -84,7 +86,7 @@ public final class LazyTerminologyLoader {
 	 *
 	 * @return the OIDs that were registered, or null
 	 */
-	public static OidRegistration registerProxy(final SimpleWorkerContext context,
+	public static @Nullable OidRegistration registerProxy(final SimpleWorkerContext context,
 															  final CompressedPackageResourceProxy proxy,
 															  final PackageResourceInformation pri,
 															  final byte[] content,
@@ -109,7 +111,7 @@ public final class LazyTerminologyLoader {
 												 final NpmPackage pi,
 												 final PackageInformation packageInfo,
 												 final IContextResourceLoaderN loader,
-												 final MetadataCoreVersionPinner pinner) throws IOException {
+												 final @Nullable MetadataCoreVersionPinner pinner) throws IOException {
 		final CompressedPackageResourceProxy.ResourceParser parser = (bytes, filename) -> {
 			final Resource resource = parse(loader, bytes);
 			if (pinner != null) {
@@ -147,7 +149,7 @@ public final class LazyTerminologyLoader {
 	/**
 	 * Parses a resource of a package like SimpleWorkerContext.loadFromFileJson() does.
 	 */
-	private static Resource parse(final IContextResourceLoaderN loader, final byte[] content) throws IOException {
+	private static @Nullable Resource parse(final IContextResourceLoaderN loader, final byte[] content) throws IOException {
 		final Bundle bundle = loader.loadBundle(new ByteArrayInputStream(content), true);
 		if (bundle == null || bundle.getEntryList().isEmpty()) {
 			return null;
@@ -166,7 +168,7 @@ public final class LazyTerminologyLoader {
 	 *
 	 * @return the OIDs, or null if the resource has none (or isn't a CodeSystem or NamingSystem)
 	 */
-	public static OidRegistration readOids(final PackageResourceInformation pri,
+	public static @Nullable OidRegistration readOids(final PackageResourceInformation pri,
 														final byte[] content) throws IOException {
 		if (!"CodeSystem".equals(pri.getResourceType()) && !"NamingSystem".equals(pri.getResourceType())) {
 			return null;
@@ -184,10 +186,14 @@ public final class LazyTerminologyLoader {
 			}
 		} else if ("codesystem".equals(json.asString("kind"))) {
 			for (final JsonObject uniqueId : json.getJsonObjects("uniqueId")) {
+				final String value = uniqueId.asString("value");
+				if (value == null || value.isBlank()) {
+					continue;
+				}
 				if ("uri".equals(uniqueId.asString("type"))) {
-					url = uniqueId.asString("value");
+					url = value;
 				} else if ("oid".equals(uniqueId.asString("type"))) {
-					oids.add(uniqueId.asString("value"));
+					oids.add(value);
 				}
 			}
 		}
@@ -204,6 +210,11 @@ public final class LazyTerminologyLoader {
 		return new WithoutLazyLoadedTypes(loader);
 	}
 
+	/**
+	 * Its nullness is the one of the delegate, a loader of org.hl7.fhir.core, whose interface has no nullness
+	 * annotations.
+	 */
+	@NullUnmarked
 	private record WithoutLazyLoadedTypes(IContextResourceLoaderN delegate) implements IContextResourceLoaderN {
 
 		private static Set<String> withoutLazyLoadedTypes(final Set<String> types) {

@@ -1,5 +1,7 @@
 package ch.ahdis.matchbox.engine.exception;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Exception in relation to the terminology server.
  *
@@ -14,7 +16,7 @@ public class TerminologyServerException extends MatchboxEngineCreationException 
 	 * @param message the detail message. The detail message is saved for later retrieval by the {@link #getMessage()}
 	 *                method.
 	 */
-	public TerminologyServerException(final String message) {
+	public TerminologyServerException(final @Nullable String message) {
 		super(message);
 	}
 
@@ -27,18 +29,15 @@ public class TerminologyServerException extends MatchboxEngineCreationException 
 	 *                value is permitted, and indicates that the cause is nonexistent or unknown.)
 	 * @since 1.4
 	 */
-	public TerminologyServerException(final String message, final Throwable cause) {
+	public TerminologyServerException(final @Nullable String message, final @Nullable Throwable cause) {
 		super(message, cause);
 	}
 
 	/**
-	 * Constructs a new exception with the specified cause and a detail message of
-	 * {@code (cause==null ? null : cause.toString())} (which typically contains the class and detail message of
-	 * {@code cause}).  This constructor is useful for runtime exceptions that are little more than wrappers for other
-	 * throwables.
+	 * Constructs a new exception with the specified cause and a detail message. This constructor is useful for
+	 * runtime exceptions that are little more than wrappers for other throwables.
 	 *
-	 * @param cause the cause (which is saved for later retrieval by the {@link #getCause()} method).  (A {@code null} value
-	 *              is permitted, and indicates that the cause is nonexistent or unknown.)
+	 * @param cause the cause (which is saved for later retrieval by the {@link #getCause()} method).
 	 * @since 1.4
 	 */
 	public TerminologyServerException(final Throwable cause) {

@@ -86,6 +86,7 @@
 
         <!-- Other dependencies we need -->
         <lombok_version>1.18.48</lombok_version>
+        <jspecify_version>1.0.0</jspecify_version>
         <postgresql_version>42.7.13</postgresql_version>
         <h2_version>2.5.250</h2_version>
         <jakarta_servlet_version>6.1.0</jakarta_servlet_version>
@@ -642,6 +643,11 @@
                 <groupId>jakarta.annotation</groupId>
                 <artifactId>jakarta.annotation-api</artifactId>
                 <version>${jakarta_annotation_version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.jspecify</groupId>
+                <artifactId>jspecify</artifactId>
+                <version>${jspecify_version}</version>
             </dependency>
             <dependency>
                 <!-- Still needed by Jackson -->

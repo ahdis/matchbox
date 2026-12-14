@@ -17,6 +17,10 @@
   workflow does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update):
   the daily scan failed and posted to Zulip every day for findings that a new release can't fix. The findings
   without a fix are no longer listed in the Security tab either
+- matchbox-engine: the `ch.ahdis.matchbox` packages are `@NullMarked` (JSpecify): parameters and return values are
+  non-null unless they're annotated `@Nullable` (e.g. `getStructureDefinitionR6()`, `createSnapshot()`,
+  `getCanonicalResource()` and `transform()` to a string may return null). The `jakarta.annotation` `@Nonnull` and
+  `@Nullable` of `MatchboxEngine` are replaced, and `org.jspecify:jspecify` is a new dependency of the engine
 
 2026/12/14 Release 5.0.1
 

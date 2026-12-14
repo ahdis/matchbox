@@ -11,6 +11,7 @@ import org.hl7.fhir.model.core.CanonicalResource;
 import org.hl7.fhir.model.core.PackageInformation;
 import org.hl7.fhir.model.core.Resource;
 import org.hl7.fhir.utilities.npm.NpmPackage.PackageResourceInformation;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A conformance resource of a package that is registered in the worker context with the metadata of the package
@@ -28,10 +29,10 @@ public class CompressedPackageResourceProxy extends CanonicalResourceProxy {
 	 */
 	@FunctionalInterface
 	public interface ResourceParser {
-		Resource parse(byte[] content, String filename) throws Exception;
+		@Nullable Resource parse(byte[] content, String filename) throws Exception;
 	}
 
-	private byte[] compressed;
+	private byte @Nullable [] compressed;
 	private final int length;
 	private final String filename;
 	private final ResourceParser parser;

@@ -69,6 +69,11 @@
             <groupId>jakarta.annotation</groupId>
             <artifactId>jakarta.annotation-api</artifactId>
         </dependency>
+        <!-- The nullness annotations of the API: the ch.ahdis.matchbox packages are @NullMarked -->
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+        </dependency>
 
         <!-- Manual upgrade of Jackson -->
         <dependency>
