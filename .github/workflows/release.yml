@@ -49,7 +49,9 @@ jobs:
         with:
           scan-type: 'image'
           image-ref: 'matchbox:scan'
-          ignore-unfixed: false
+          # Only a finding with a fix blocks the release: one without a fix (e.g. a Debian package that has no update)
+          # can't be fixed by a new build. The scans of security.yml and scheduled_scans.yml report those too.
+          ignore-unfixed: true
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
           version: 'v0.76.1'
