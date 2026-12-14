@@ -1,9 +1,10 @@
 2026/12/xx Release 5.0.2
 
 - Security scans: the scan of the code and of the Docker image (`security.yml`) and the daily scan of the released
-  image (`scheduled_scans.yml`) report only HIGH and CRITICAL findings that have a fix again, as the release workflow
-  does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update), and the
-  daily scan failed and posted to Zulip every day for findings that a new release can't fix
+  image (`scheduled_scans.yml`, HIGH and CRITICAL) report only findings that have a fix again, as the release
+  workflow does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update):
+  the daily scan failed and posted to Zulip every day for findings that a new release can't fix. The findings
+  without a fix are no longer listed in the Security tab either
 
 2026/12/14 Release 5.0.1
 
