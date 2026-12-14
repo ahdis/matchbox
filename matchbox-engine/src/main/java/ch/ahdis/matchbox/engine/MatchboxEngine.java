@@ -208,6 +208,12 @@ public class MatchboxEngine extends ValidationEngine {
   		}
 	}
 
+	/**
+	 * Creates a copy of an engine, e.g. to load an IG into it without changing the original. The copy has its own
+	 * terminology cache, in memory only: call {@link #useTxCacheFolder(String)} on the copy to keep it in a folder.
+	 *
+	 * @param other the engine to copy
+	 */
 	public MatchboxEngine(final @Nonnull ValidationEngine other) throws FHIRException, IOException {
 		super(other);
 		if (other instanceof MatchboxEngine) {

@@ -1,5 +1,17 @@
 2026/12/xx Release 5.0.1
 
+- Validation: without a terminology server (`txServer: n/a`) or with `txServerCache: false`, an engine for an IG
+  shared the terminology cache of the main engine (#721); `txServerCache: false` doesn't turn off the cache for the
+  validation of several codes at once. With two versions of a package that have different versions of a code system,
+  the result of the validation of a Coding without a version depended on the engine that had validated the code
+  first. With a terminology server and `txServerCache: true`, the engines share the cache folder, and a result of the
+  terminology server or a subsumption test saved by one engine was used by the others. The cache key of the
+  validation of a Coding without a version and of a subsumption test now contains the version of the code system
+  that the engine has; results saved before for such a Coding aren't found anymore and are asked again. The key of
+  an expansion doesn't contain the code system versions yet
+- matchbox-engine API change: a copy of an engine (`new MatchboxEngine(engine)`) shared the terminology cache of the
+  original, including its folder. It now has its own cache, in memory only until `useTxCacheFolder()` is called on
+  the copy (#721)
 - matchbox-engine: `MatchboxEngine.validate()` without a profile (`profileUrl` null) validates against the resource
   type only, as documented; it threw a NullPointerException after the validation. An unknown profile throws a
   `FHIRException` that names the profile, instead of a NullPointerException
