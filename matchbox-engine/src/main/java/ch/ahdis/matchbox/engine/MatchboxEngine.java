@@ -952,26 +952,36 @@ public class MatchboxEngine extends ValidationEngine {
 		return this.validate(new ByteArrayInputStream(result), FhirFormat.JSON, profileUrl);
 	}
 
-	// testing entry point
+	/**
+	 * validates a FHIR resources and provides the validation messages as output
+	 *
+	 * @param format     format of resource
+	 * @param stream     resource to validate as input stream
+	 * @param profileUrl profile to validate against, null to validate against the resource type only
+	 * @return the validation messages
+	 * @throws FHIRException     FHIR Exception, e.g. if the profile isn't found
+	 * @throws IOException       IO Exception
+	 * @throws EOperationOutcome Exception OperationOutcome
+	 */
 	public List<ValidationMessage> validate(final @Nonnull FhirFormat format,
 														 final @Nonnull InputStream stream,
 														 final @Nullable String profileUrl)
 			throws FHIRException, IOException, EOperationOutcome {
 		StructureDefinition sd = null;
-		String profile = "the resource type";
+		String profile = "the resource type only";
 		if (profileUrl != null) {
 			sd = this.getStructureDefinitionR6(profileUrl);
 			if (sd == null) {
 				throw new FHIRException("Unable to find the profile " + profileUrl);
 			}
-			profile = sd.getUrl() + "|" + sd.getVersion()
-				+ (sd.getDateElement() != null ? " (" + sd.getDateElement().asStringValue() + ")" : "");
+			// hasDate(): getDateElement() would add an empty date to the profile, which is shared by the requests
+			profile = sd.getVersionedUrl() + (sd.hasDate() ? " (" + sd.getDateElement().asStringValue() + ")" : "");
 		}
-		log.info("Using profile for validation " + profile);
+		log.info("Validating against " + profile);
 		final List<ValidationMessage> messages = new ArrayList<>();
 		final InstanceValidator validator = getValidator(format);
 		validator.validate(null, messages, stream, format, (sd != null) ? new ArrayList<>(List.of(sd)) :  new ArrayList<>());
-		log.info("finished validation " + profile);
+		log.info("Finished validation against " + profile);
 		return this.filterValidationMessages(messages);
 	}
 
