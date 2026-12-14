@@ -1,9 +1,10 @@
 2026/12/xx Release 5.0.1
 
-- Validation: without a terminology server (`txServer: n/a`), an engine for an IG shared the terminology cache of
-  the main engine (#721). With two versions of a package that have different versions of a code system, the result
-  of the validation of a Coding without a version depended on the engine that had validated the code first. With a
-  terminology server and `txServerCache: true`, each engine already had its own cache.
+- Validation: without a terminology server (`txServer: n/a`) or with `txServerCache: false`, an engine for an IG
+  shared the terminology cache of the main engine (#721); `txServerCache: false` doesn't turn off the cache for the
+  validation of several codes at once. With two versions of a package that have different versions of a code system,
+  the result of the validation of a Coding without a version depended on the engine that had validated the code
+  first
 - matchbox-engine API change: a copy of an engine (`new MatchboxEngine(engine)`) shared the terminology cache of the
   original, including its folder. It now has its own cache, in memory only until `useTxCacheFolder()` is called on
   the copy (#721)
