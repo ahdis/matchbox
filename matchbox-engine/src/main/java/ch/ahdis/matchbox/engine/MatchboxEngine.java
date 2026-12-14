@@ -767,8 +767,8 @@ public class MatchboxEngine extends ValidationEngine {
 			log.error("Unable to find map " + mapUri + " (Known Maps = " + context.listMapUrls() + ")");
 			throw new Error("Unable to find map " + mapUri + " (Known Maps = " + context.listMapUrls() + ")");
 		}
-		log.info("Using map " + map.getUrl() + (map.getVersion()!=null ? "|" + map.getVersion() + " " : "" )
-				+ (map.getDateElement() != null && !map.getDateElement().isEmpty()  ? "(" + map.getDateElement().asStringValue() + ")" : ""));
+		// hasDate(): getDateElement() would add an empty date to the map, which is shared by the requests
+		log.info("Using map " + map.getVersionedUrl() + (map.hasDate() ? " (" + map.getDateElement().asStringValue() + ")" : ""));
 
 		org.hl7.fhir.services.elementmodel.Element resource = getTargetResourceFromStructureMap(map, targetContext);
 
@@ -919,7 +919,7 @@ public class MatchboxEngine extends ValidationEngine {
 	}
 
 	/**
-	 * validates a FHIR resources and provides OperationOutcome as output
+	 * Validates a FHIR resource and provides an OperationOutcome as output
 	 *
 	 * @param stream     resource to validate as input stream
 	 * @param format     format of resource
@@ -937,14 +937,14 @@ public class MatchboxEngine extends ValidationEngine {
 	}
 
 	/**
-	 * validates a FHIR resources and provides OperationOutcome as output
+	 * Validates a FHIR resource and provides an OperationOutcome as output
 	 *
 	 * @param resource   FHIR R4 resource
 	 * @param profileUrl profile to validate against, null to validate against the resource type only
-	 * @return
 	 * @return result as Operation Outcome
 	 * @throws FHIRException     FHIR Exception, e.g. if the profile isn't found
 	 * @throws IOException       IO Exception
+	 * @throws EOperationOutcome Exception OperationOutcome
 	 */
 	public OperationOutcome validate(final @Nonnull Resource resource, final @Nullable String profileUrl)
 			throws FHIRException, IOException, EOperationOutcome {
@@ -953,7 +953,7 @@ public class MatchboxEngine extends ValidationEngine {
 	}
 
 	/**
-	 * validates a FHIR resources and provides the validation messages as output
+	 * Validates a FHIR resource and provides the validation messages as output
 	 *
 	 * @param format     format of resource
 	 * @param stream     resource to validate as input stream
