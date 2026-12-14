@@ -2,10 +2,11 @@
 
 - Validation: without a terminology server (`txServer: n/a`), an engine for an IG shared the terminology cache of
   the main engine (#721). With two versions of a package that have different versions of a code system, the result
-  of the validation of a Coding without a version depended on the engine that had validated the code first. A copy
-  of an engine (`new MatchboxEngine(engine)`) now has its own cache, in memory only: a copy of an engine with a cache
-  folder needs `useTxCacheFolder()` to keep its cache in the folder (matchbox-server already set the folder of each
-  engine)
+  of the validation of a Coding without a version depended on the engine that had validated the code first. With a
+  terminology server and `txServerCache: true`, each engine already had its own cache.
+- matchbox-engine API change: a copy of an engine (`new MatchboxEngine(engine)`) shared the terminology cache of the
+  original, including its folder. It now has its own cache, in memory only until `useTxCacheFolder()` is called on
+  the copy (#721)
 - Tests: `FetchCacheTest` checks that a copy from the fetch cache keeps what the composer doesn't write (the
   definition of an additional resource, the parser's source JSON, `webPath`, `ignorePropertyOrder`), and that
   `resolve()` of a URL that isn't found is fetched again in the same validation (hapifhir/org.hl7.fhir.core#2711,
