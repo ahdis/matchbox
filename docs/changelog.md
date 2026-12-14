@@ -1,3 +1,10 @@
+2026/12/xx Release 5.0.2
+
+- Security scans: the scan of the code and of the Docker image (`security.yml`) and the daily scan of the released
+  image (`scheduled_scans.yml`) report only HIGH and CRITICAL findings that have a fix again, as the release workflow
+  does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update), and the
+  daily scan failed and posted to Zulip every day for findings that a new release can't fix
+
 2026/12/14 Release 5.0.1
 
 - Security: Thymeleaf 3.1.7 (from 3.1.5) brings ognl 3.4.17 instead of 3.3.4 (CVE-2026-113730); the image of this
