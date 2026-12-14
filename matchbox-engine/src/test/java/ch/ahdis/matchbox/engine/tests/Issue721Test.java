@@ -1,0 +1,131 @@
+package ch.ahdis.matchbox.engine.tests;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.hl7.fhir.model.core.CodeSystem;
+import org.hl7.fhir.model.core.Enumerations;
+import org.hl7.fhir.r4.model.Observation;
+import org.hl7.fhir.r4.model.OperationOutcome;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.io.TempDir;
+
+import ch.ahdis.matchbox.engine.MatchboxEngine;
+
+/**
+ * Regression test for #721: an engine for an IG is a copy of the main engine (see MatchboxEngineSupport in the server),
+ * and the copy shared the terminology cache of the main engine (BaseWorkerContext.copy: {@code txCache = other.txCache}).
+ * <p>
+ * The cache key of the validation of a Coding without a version doesn't contain the version of the code system that
+ * the engine resolves it to. Two engines with different versions of a code system (e.g. two versions of the same IG)
+ * therefore got the same cache entry, and the result of the validation depended on which engine had validated the
+ * code first: a code of version 2.0.0 was reported as unknown by the engine with version 2.0.0, because the engine
+ * with version 1.0.0 had validated it before.
+ *
+ * @see <a href="https://github.com/ahdis/matchbox/issues/721">Terminology cache shared across validation engines leaks
+ * results between IG versions</a>
+ */
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class Issue721Test {
+
+	private static final String CS_URL = "http://matchbox.health/test/CodeSystem/issue721";
+	private static final String OBSERVATION = "http://hl7.org/fhir/StructureDefinition/Observation";
+	// in version 2.0.0 of the code system, but not in version 1.0.0
+	private static final String CODE_V2_ONLY = "604";
+	// in version 1.0.0 of the code system, but not in version 2.0.0
+	private static final String CODE_V1_ONLY = "999";
+
+	private final MatchboxEngine main;
+
+	Issue721Test() throws Exception {
+		this.main = new MatchboxEngine.MatchboxEngineBuilder().getEngineR4();
+	}
+
+	@Test
+	void copiesHaveTheirOwnTerminologyCache() throws Exception {
+		final MatchboxEngine copy = new MatchboxEngine(this.main);
+		assertNotSame(this.main.getContext().getTxCache(), copy.getContext().getTxCache());
+	}
+
+	/**
+	 * A copy keeps the folder of the terminology cache of the original, if it has one.
+	 */
+	@Test
+	void copiesKeepTheFolderOfTheTerminologyCache(final @TempDir Path folder) throws Exception {
+		assertNull(this.main.getContext().getTxCache().getFolder());
+		assertNull(new MatchboxEngine(this.main).getContext().getTxCache().getFolder());
+
+		final MatchboxEngine withFolder = new MatchboxEngine(this.main);
+		withFolder.useTxCacheFolder(folder.toString());
+		final MatchboxEngine copy = new MatchboxEngine(withFolder);
+		assertNotSame(withFolder.getContext().getTxCache(), copy.getContext().getTxCache());
+		assertEquals(folder.toString(), copy.getContext().getTxCache().getFolder());
+	}
+
+	@Test
+	void codeIsValidatedWithTheCodeSystemVersionOfTheEngine() throws Exception {
+		final MatchboxEngine engineV1 = this.engineWithCodeSystem("1.0.0", "152", "032", CODE_V1_ONLY);
+		final MatchboxEngine engineV2 = this.engineWithCodeSystem("2.0.0", "152", "032", CODE_V2_ONLY);
+
+		// the order of the issue: the engine with version 1.0.0 first
+		assertUnknownCode(engineV1, CODE_V2_ONLY);
+		assertValid(engineV2, CODE_V2_ONLY);
+
+		// and the other way round
+		assertValid(engineV1, CODE_V1_ONLY);
+		assertUnknownCode(engineV2, CODE_V1_ONLY);
+	}
+
+	private MatchboxEngine engineWithCodeSystem(final String version, final String... codes) throws Exception {
+		final CodeSystem cs = new CodeSystem();
+		cs.setId("issue721");
+		cs.setUrl(CS_URL);
+		cs.setVersion(version);
+		cs.setStatus(Enumerations.PublicationStatus.ACTIVE);
+		cs.setContent(Enumerations.CodeSystemContentMode.COMPLETE);
+		for (final String code : codes) {
+			cs.addConcept().setCode(code).setDisplay("Code " + code);
+		}
+		final MatchboxEngine engine = new MatchboxEngine(this.main);
+		engine.getContext().cacheResource(cs);
+		return engine;
+	}
+
+	private static List<OperationOutcome.OperationOutcomeIssueComponent> validate(final MatchboxEngine engine,
+																											final String code) throws Exception {
+		final Observation observation = new Observation();
+		observation.setStatus(Observation.ObservationStatus.FINAL);
+		// a Coding without a version, as in the issue
+		observation.getCode().addCoding().setSystem(CS_URL).setCode(code);
+		final OperationOutcome outcome = engine.validate(observation, OBSERVATION);
+		return outcome.getIssue().stream()
+			.filter(issue -> issue.getSeverity() == OperationOutcome.IssueSeverity.ERROR
+				|| issue.getSeverity() == OperationOutcome.IssueSeverity.FATAL)
+			.collect(Collectors.toList());
+	}
+
+	private static void assertValid(final MatchboxEngine engine, final String code) throws Exception {
+		final var errors = validate(engine, code);
+		assertEquals(0, errors.size(), () -> "Expected code " + code + " to be valid, but got: " + messages(errors));
+	}
+
+	private static void assertUnknownCode(final MatchboxEngine engine, final String code) throws Exception {
+		final var errors = validate(engine, code);
+		assertFalse(errors.isEmpty(), "Expected code " + code + " to be unknown");
+		assertTrue(errors.stream().anyMatch(issue -> issue.getDetails().getText().contains("Unknown code '" + code + "'")),
+			() -> "Expected an unknown code error for " + code + ", but got: " + messages(errors));
+	}
+
+	private static String messages(final List<OperationOutcome.OperationOutcomeIssueComponent> issues) {
+		return issues.stream().map(issue -> issue.getDetails().getText())
+			.collect(Collectors.joining("; "));
+	}
+}
