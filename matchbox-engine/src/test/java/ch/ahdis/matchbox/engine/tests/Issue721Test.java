@@ -11,9 +11,16 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.hl7.fhir.model.core.CodeSystem;
+import org.hl7.fhir.model.core.Coding;
 import org.hl7.fhir.model.core.Enumerations;
+import org.hl7.fhir.model.core.ValueSet;
 import org.hl7.fhir.r4.model.Observation;
 import org.hl7.fhir.r4.model.OperationOutcome;
+import org.hl7.fhir.services.terminology.ValidationResult;
+import org.hl7.fhir.standalone.context.SimpleWorkerContext;
+import org.hl7.fhir.standalone.terminology.utilities.TerminologyCache;
+import org.hl7.fhir.utilities.validation.ValidationMessage.IssueSeverity;
+import org.hl7.fhir.utilities.validation.ValidationOptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,7 +35,9 @@ import ch.ahdis.matchbox.engine.MatchboxEngine;
  * the engine resolves it to. Two engines with different versions of a code system (e.g. two versions of the same IG)
  * therefore got the same cache entry, and the result of the validation depended on which engine had validated the
  * code first: a code of version 2.0.0 was reported as unknown by the engine with version 2.0.0, because the engine
- * with version 1.0.0 had validated it before.
+ * with version 1.0.0 had validated it before. With a terminology server and a cache folder, the engines don't share
+ * the cache, but they share the folder: the results of the server are saved there, and loaded by the other engines.
+ * The cache key of a Coding without a version therefore contains the version of the code system that the engine has.
  *
  * @see <a href="https://github.com/ahdis/matchbox/issues/721">Terminology cache shared across validation engines leaks
  * results between IG versions</a>
@@ -80,6 +89,34 @@ class Issue721Test {
 		// and the other way round
 		assertValid(engineV1, CODE_V1_ONLY);
 		assertUnknownCode(engineV2, CODE_V1_ONLY);
+	}
+
+	/**
+	 * A result that the engine with version 1.0.0 got from a terminology server is saved in the cache folder, which the
+	 * engines share. The engine with version 2.0.0 loads the folder, and must not take the result for its own.
+	 */
+	@Test
+	void savedResultsOfAnotherCodeSystemVersionAreNotUsed(final @TempDir Path folder) throws Exception {
+		final ValidationOptions options = ValidationOptions.defaults();
+		final Coding coding = new Coding(CS_URL, CODE_V2_ONLY, null);
+
+		final MatchboxEngine engineV1 = this.engineWithCodeSystem("1.0.0", "152", "032", CODE_V1_ONLY);
+		engineV1.useTxCacheFolder(folder.toString());
+		final SimpleWorkerContext contextV1 = engineV1.getContext();
+		final TerminologyCache cacheV1 = contextV1.getTxCache();
+		// what the engine caches when the terminology server answers, under the key the engine uses
+		cacheV1.cacheValidation(
+			cacheV1.generateValidationToken(options, contextV1.codingForCacheKey(coding), (ValueSet) null,
+				contextV1.getExpansionParameters()),
+			new ValidationResult(IssueSeverity.ERROR, "Unknown code '604' (saved by the engine with version 1.0.0)", null),
+			TerminologyCache.PERMANENT);
+		cacheV1.save();
+		assertFalse(contextV1.validateCode(options, coding, null).isOk());
+
+		final MatchboxEngine engineV2 = this.engineWithCodeSystem("2.0.0", "152", "032", CODE_V2_ONLY);
+		engineV2.useTxCacheFolder(folder.toString());
+		final ValidationResult result = engineV2.getContext().validateCode(options, coding, null);
+		assertTrue(result.isOk(), result.getMessage());
 	}
 
 	private MatchboxEngine engineWithCodeSystem(final String version, final String... codes) throws Exception {

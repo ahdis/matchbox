@@ -1608,7 +1608,7 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
     // 2nd pass: What can we do internally 
     // 3rd pass: hit the server
     for (CodingValidationRequest t : codes) {
-      t.setCacheToken(txCache != null ? txCache.generateValidationToken(options, t.getCoding(), vs, getExpansionParametersForCacheToken()) : null);
+      t.setCacheToken(txCache != null ? txCache.generateValidationToken(options, codingForCacheKey(t.getCoding()), vs, getExpansionParametersForCacheToken()) : null); // matchbox patch #721: codingForCacheKey
       if (t.getCoding().hasSystem()) {
         codeSystemsUsed.add(t.getCoding().getSystem());
       }
@@ -1866,6 +1866,46 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
     return "Todo";
   }
 
+  // matchbox patch: the cache key of a Coding without a version contains the version of the code system (#721)
+  /**
+   * The Coding that the terminology cache key of a validation is made of: a Coding without a version gets the version
+   * of the code system that this context has, so that contexts with different versions of a code system (e.g. the
+   * engines for two versions of an IG) don't use each other's results. They share them through a cache folder, and
+   * copies of a context shared the cache itself. The Coding is returned as it is if it has a version or if this
+   * context doesn't have the code system (e.g. one that only the terminology server knows).
+   */
+  public Coding codingForCacheKey(Coding code) {
+    if (code == null || !code.hasSystem() || code.hasVersion()) {
+      return code;
+    }
+    // no locator and no implicit code systems: making the key must not load anything
+    CodeSystem cs = fetchResource(CodeSystem.class, code.getSystem(), VersionResolutionRules.defaultRule());
+    if (cs == null || !cs.hasVersion()) {
+      return code;
+    }
+    Coding key = code.copy(Base.COPY_NOTHING);
+    key.setVersion(cs.getVersion());
+    return key;
+  }
+
+  /**
+   * The CodeableConcept that the terminology cache key of a validation is made of, see {@link #codingForCacheKey}.
+   */
+  public CodeableConcept codeableConceptForCacheKey(CodeableConcept code) {
+    CodeableConcept key = null;
+    for (int i = 0; i < code.getCodingList().size(); i++) {
+      Coding coding = codingForCacheKey(code.getCodingList().get(i));
+      if (coding != code.getCodingList().get(i)) {
+        if (key == null) {
+          key = code.copy(Base.COPY_NOTHING);
+        }
+        key.getCodingList().set(i, coding);
+      }
+    }
+    return key != null ? key : code;
+  }
+  // END matchbox patch
+
   @Override
   public ValidationResult validateCode(ValidationOptions options, Coding code, ValueSet vs) {
     ValidationContextCarrier ctxt = new ValidationContextCarrier();
@@ -1894,7 +1934,7 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
       codeSystemsUsed.add(code.getSystem());
     }
 
-    final CacheToken cacheToken = cachingAllowed && txCache != null ? txCache.generateValidationToken(options, code, vs, getExpansionParametersForCacheToken(), path) : null;
+    final CacheToken cacheToken = cachingAllowed && txCache != null ? txCache.generateValidationToken(options, codingForCacheKey(code), vs, getExpansionParametersForCacheToken(), path) : null; // matchbox patch #721: codingForCacheKey
     ValidationResult res = null;
     if (cachingAllowed && txCache != null) {
       res = txCache.getValidation(cacheToken);
@@ -2371,7 +2411,7 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
 
   @Override
   public ValidationResult validateCode(ValidationOptions options, CodeableConcept code, ValueSet vs) {
-    CacheToken cacheToken = txCache.generateValidationToken(options, code, vs, getExpansionParametersForCacheToken());
+    CacheToken cacheToken = txCache.generateValidationToken(options, codeableConceptForCacheKey(code), vs, getExpansionParametersForCacheToken()); // matchbox patch #721: codeableConceptForCacheKey
     ValidationResult res = null;
     if (cachingAllowed) {
       res = txCache.getValidation(cacheToken);

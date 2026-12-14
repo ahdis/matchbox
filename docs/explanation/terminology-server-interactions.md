@@ -280,6 +280,7 @@ in memory only until `initTxCache(folder)` is called. matchbox-server writes it 
 the validation parameter `txServerCache` is `true` (the default), and disables the caching when it is `false`. With
 matchbox-engine, `engine.useTxCacheFolder(folder)` stores the cache in a folder, `engine.disableTxCache()` disables it
 (`engine.initTxCache(folder)` is deprecated). A copy of an engine (`new MatchboxEngine(engine)`, an engine for an IG in
-matchbox-server) has its own cache, in memory only until its folder is set: the cache key of a Coding without a
-version doesn't contain the code system version, so engines with different versions of a code system can't share a
-cache (#721).
+matchbox-server) has its own cache, in memory only until its folder is set. The engines of matchbox-server share the
+folder of a terminology server, so the cache key of a Coding without a version contains the version of the code
+system that the engine has: engines with different versions of a code system (e.g. for two versions of an IG) don't
+use each other's results (#721).

@@ -4,7 +4,10 @@
   shared the terminology cache of the main engine (#721); `txServerCache: false` doesn't turn off the cache for the
   validation of several codes at once. With two versions of a package that have different versions of a code system,
   the result of the validation of a Coding without a version depended on the engine that had validated the code
-  first
+  first. With a terminology server and `txServerCache: true`, the engines share the cache folder, and a result of the
+  terminology server saved by one engine was used by the others. The cache key of a Coding without a version now
+  contains the version of the code system that the engine has; results saved before for such a Coding aren't found
+  anymore and are asked again
 - matchbox-engine API change: a copy of an engine (`new MatchboxEngine(engine)`) shared the terminology cache of the
   original, including its folder. It now has its own cache, in memory only until `useTxCacheFolder()` is called on
   the copy (#721)
