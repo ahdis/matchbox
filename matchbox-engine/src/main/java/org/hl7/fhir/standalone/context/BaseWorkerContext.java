@@ -1608,7 +1608,7 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
     // 2nd pass: What can we do internally 
     // 3rd pass: hit the server
     for (CodingValidationRequest t : codes) {
-      t.setCacheToken(txCache != null ? txCache.generateValidationToken(options, codingForCacheKey(t.getCoding()), vs, getExpansionParametersForCacheToken()) : null); // matchbox patch #721: codingForCacheKey
+      t.setCacheToken(txCache != null ? txCache.generateValidationToken(options, codingForCacheKey(t.getCoding()), vs, getExpansionParametersForCacheToken()) : null); // matchbox patch: cache key with the code system version (#721)
       if (t.getCoding().hasSystem()) {
         codeSystemsUsed.add(t.getCoding().getSystem());
       }
@@ -1934,7 +1934,7 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
       codeSystemsUsed.add(code.getSystem());
     }
 
-    final CacheToken cacheToken = cachingAllowed && txCache != null ? txCache.generateValidationToken(options, codingForCacheKey(code), vs, getExpansionParametersForCacheToken(), path) : null; // matchbox patch #721: codingForCacheKey
+    final CacheToken cacheToken = cachingAllowed && txCache != null ? txCache.generateValidationToken(options, codingForCacheKey(code), vs, getExpansionParametersForCacheToken(), path) : null; // matchbox patch: cache key with the code system version (#721)
     ValidationResult res = null;
     if (cachingAllowed && txCache != null) {
       res = txCache.getValidation(cacheToken);
@@ -2116,7 +2116,7 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
       return null;
     }
 
-    final CacheToken cacheToken = cachingAllowed && txCache != null ? txCache.generateSubsumesToken(options, codingForCacheKey(parent), codingForCacheKey(child), getExpansionParametersForCacheToken()) : null; // matchbox patch #721: codingForCacheKey
+    final CacheToken cacheToken = cachingAllowed && txCache != null ? txCache.generateSubsumesToken(options, codingForCacheKey(parent), codingForCacheKey(child), getExpansionParametersForCacheToken()) : null; // matchbox patch: cache key with the code system version (#721)
     if (cachingAllowed && txCache != null) {
       Boolean res = txCache.getSubsumes(cacheToken);
       if (res != null) {
@@ -2411,7 +2411,7 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
 
   @Override
   public ValidationResult validateCode(ValidationOptions options, CodeableConcept code, ValueSet vs) {
-    CacheToken cacheToken = txCache.generateValidationToken(options, codeableConceptForCacheKey(code), vs, getExpansionParametersForCacheToken()); // matchbox patch #721: codeableConceptForCacheKey
+    CacheToken cacheToken = txCache.generateValidationToken(options, codeableConceptForCacheKey(code), vs, getExpansionParametersForCacheToken()); // matchbox patch: cache key with the code system version (#721)
     ValidationResult res = null;
     if (cachingAllowed) {
       res = txCache.getValidation(cacheToken);

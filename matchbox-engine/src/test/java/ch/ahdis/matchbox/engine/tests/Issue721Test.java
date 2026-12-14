@@ -2,7 +2,6 @@ package ch.ahdis.matchbox.engine.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -149,7 +148,8 @@ class Issue721Test {
 
 		final MatchboxEngine engineV2 = this.engineWithCodeSystem("2.0.0", "152", "032", CODE_V2_ONLY);
 		engineV2.useTxCacheFolder(folder.toString());
-		assertNotEquals(SAVED_BY_V1, engineV2.getContext().validateCode(options, concept, null).getMessage());
+		final ValidationResult result = engineV2.getContext().validateCode(options, concept, null);
+		assertTrue(result.isOk(), result.getMessage());
 	}
 
 	/**
