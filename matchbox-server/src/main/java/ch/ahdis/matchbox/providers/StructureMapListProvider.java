@@ -1,4 +1,4 @@
-package ch.ahdis.matchbox.mappinglanguage;
+package ch.ahdis.matchbox.providers;
 
 import ca.uhn.fhir.jpa.dao.data.INpmPackageVersionResourceDao;
 import ca.uhn.fhir.jpa.model.entity.NpmPackageVersionResourceEntity;
@@ -7,12 +7,12 @@ import ca.uhn.fhir.rest.api.server.RequestDetails;
 import ch.ahdis.matchbox.CliContext;
 import ch.ahdis.matchbox.config.MatchboxFhirVersion;
 import ch.ahdis.matchbox.config.property.MatchboxFhirContextProperties;
-import ch.ahdis.matchbox.providers.AbstractMatchboxResourceProvider;
 import ch.ahdis.matchbox.util.MatchboxEngineSupport;
 import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.hl7.fhir.model.Base;
 import org.hl7.fhir.model.core.Bundle;
 import org.hl7.fhir.model.fml.StructureMap;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
  *
  * @author Quentin Ligier
  **/
+@NullMarked
 public class StructureMapListProvider extends AbstractMatchboxResourceProvider {
 
 	private final INpmPackageVersionResourceDao npmPackageVersionResourceDao;

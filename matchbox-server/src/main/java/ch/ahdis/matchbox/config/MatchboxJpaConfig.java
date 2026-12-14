@@ -54,8 +54,6 @@ import ch.ahdis.matchbox.config.property.*;
 import ch.ahdis.matchbox.interceptors.HttpReadOnlyInterceptor;
 import ch.ahdis.matchbox.interceptors.MappingLanguageInterceptor;
 import ch.ahdis.matchbox.interceptors.MatchboxValidationInterceptor;
-import ch.ahdis.matchbox.mappinglanguage.StructureMapListProvider;
-import ch.ahdis.matchbox.mappinglanguage.StructureMapTransformProvider;
 import ch.ahdis.matchbox.packages.*;
 import ch.ahdis.matchbox.providers.*;
 import ch.ahdis.matchbox.questionnaire.*;

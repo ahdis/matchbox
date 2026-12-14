@@ -1,4 +1,4 @@
-package ch.ahdis.matchbox.mappinglanguage;
+package ch.ahdis.matchbox.providers;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -53,7 +53,6 @@ import ca.uhn.fhir.rest.server.exceptions.InvalidRequestException;
 import ca.uhn.fhir.rest.server.exceptions.UnprocessableEntityException;
 import ch.ahdis.matchbox.CliContext;
 import ch.ahdis.matchbox.util.MatchboxEngineSupport;
-import ch.ahdis.matchbox.providers.StructureMapResourceProvider;
 import ch.ahdis.matchbox.engine.MatchboxEngine;
 import ch.ahdis.matchbox.engine.cli.VersionUtil;
 import ch.ahdis.matchbox.engine.exception.MatchboxUnsupportedFhirVersionException;
@@ -67,11 +66,13 @@ import org.hl7.fhir.model.core.StructureDefinition;
 import org.hl7.fhir.model.fml.StructureMap;
 import org.springframework.beans.factory.annotation.Value;
 
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
  * StructureMapTransformProvider
  */
+@NullMarked
 public class StructureMapTransformProvider extends StructureMapResourceProvider {
 
 	protected final MatchboxEngineSupport matchboxEngineSupport;
