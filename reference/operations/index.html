@@ -1,0 +1,3521 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../configuration/">
+      
+      
+        <link rel="next" href="../web-interface/">
+      
+      
+        
+      
+      
+      
+      
+        
+        
+        
+          <link rel="icon" href="../../assets/favicon-96x96.png">
+        
+      
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-materialx-10.2.3">
+    
+    
+      
+        <title>FHIR operations - Matchbox</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.de7f2082.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.a45159b5.min.css">
+      
+    
+    
+
+    
+
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="matchbox" data-md-color-primary="custom" data-md-color-accent="custom" data-mx-topbar="primary">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="toc" type="checkbox" id="__toc" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <label class="md-overlay" for="__toc"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#fhir-operations" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Matchbox" class="md-header__button md-logo" aria-label="Matchbox" data-md-component="logo">
+      
+  <img src="../../assets/matchbox_logo_color.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Matchbox
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              FHIR operations
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.25 2a8.25 8.25 0 0 1 6.34 13.53l5.69 5.69a.749.749 0 0 1-.326 1.275.75.75 0 0 1-.734-.215l-5.69-5.69A8.25 8.25 0 1 1 10.25 2M3.5 10.25a6.75 6.75 0 1 0 13.5 0 6.75 6.75 0 0 0-13.5 0"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10.25 2a8.25 8.25 0 0 1 6.34 13.53l5.69 5.69a.749.749 0 0 1-.326 1.275.75.75 0 0 1-.734-.215l-5.69-5.69A8.25 8.25 0 1 1 10.25 2M3.5 10.25a6.75 6.75 0 1 0 13.5 0 6.75 6.75 0 0 0-13.5 0"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0">
+        <div class="md-search-result md-search-result--pagefind" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        
+  <a href="https://www.matchbox.health/" title="The Matchbox website" class="md-source md-source--link">
+    <div class="md-source__icon md-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
+    </div>
+    <div class="md-source__repository">
+      Homepage
+    </div>
+  </a>
+
+  <a href="https://www.matchbox.health/blog/" title="The Matchbox blog" class="md-source md-source--link">
+    <div class="md-source__icon md-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 5v14H5V5zm2-2H3v18h18zm-4 14H7v-1h10zm0-2H7v-1h10zm0-3H7V7h10z"/></svg>
+    </div>
+    <div class="md-source__repository">
+      Blog
+    </div>
+  </a>
+
+<a href="https://github.com/ahdis/matchbox" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../how-to/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../explanation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Explanation
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+  
+    
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Matchbox" class="md-nav__button md-logo" aria-label="Matchbox" data-md-component="logo">
+      
+  <img src="../../assets/matchbox_logo_color.png" alt="logo">
+
+    </a>
+    Matchbox
+  </label>
+  
+    <div class="md-nav__source">
+      
+  <a href="https://www.matchbox.health/" title="The Matchbox website" class="md-source md-source--link">
+    <div class="md-source__icon md-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
+    </div>
+    <div class="md-source__repository">
+      Homepage
+    </div>
+  </a>
+
+  <a href="https://www.matchbox.health/blog/" title="The Matchbox blog" class="md-source md-source--link">
+    <div class="md-source__icon md-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 5v14H5V5zm2-2H3v18h18zm-4 14H7v-1h10zm0-2H7v-1h10zm0-3H7V7h10z"/></svg>
+    </div>
+    <div class="md-source__repository">
+      Blog
+    </div>
+  </a>
+
+<a href="https://github.com/ahdis/matchbox" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list">
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/first-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validate your first FHIR resource
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/run-your-own-matchbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run your own Matchbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/first-mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transform data with the FHIR mapping language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/embed-matchbox-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Embed matchbox-engine in a Java application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../how-to/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to guides
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to guides
+  
+
+          </label>
+          <ul class="md-nav__list">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_2" id="__nav_3_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install and operate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Install and operate
+  
+
+          </label>
+          <ul class="md-nav__list">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/run-with-docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Matchbox with Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/use-postgresql/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use a PostgreSQL database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/load-implementation-guides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load implementation guides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/build-custom-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build an image with pre-installed packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/secure-production-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure a production deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/monitor-matchbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monitor Matchbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/upgrade-matchbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Matchbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_3" id="__nav_3_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validate
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validate
+  
+
+          </label>
+          <ul class="md-nav__list">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/validate-resources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validate resources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/configure-terminology-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configure a terminology server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/suppress-validation-issues/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Suppress validation issues
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/enable-ai-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enable the AI analysis of validation results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/connect-mcp-client/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connect an MCP client
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/integrate-gazelle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrate with Gazelle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/integrate-itb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrate with ITB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_4" id="__nav_3_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transform
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Transform
+  
+
+          </label>
+          <ul class="md-nav__list">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/transform-with-fml/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transform with the FHIR mapping language
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/transform-cda-to-fhir/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transform CDA to FHIR
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/extract-questionnaire-response/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extract data from a QuestionnaireResponse
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_5" id="__nav_3_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Develop
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Develop
+  
+
+          </label>
+          <ul class="md-nav__list">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/use-matchbox-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Use matchbox-engine in a Java application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../how-to/build-from-source/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build Matchbox from source
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FHIR operations
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FHIR operations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc">
+      
+        <li class="md-nav__item">
+  <a href="#validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $validate
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="$validate">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#validate-type-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Type-level validation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#auto-install-ig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auto-installation of implementation guides
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#transform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $transform
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#convert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $convert
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#extract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $extract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#assemble" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $assemble
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-npm-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $install-npm-package
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#load-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $load-all
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#get-profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $get-profiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#list-recognizable-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $list-recognizable-documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminology operations
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Terminology operations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#validate-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $validate-code
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tx-reg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminology server registry
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../web-interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Web interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gazelle-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gazelle validation API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../itb-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ITB API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../core-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HL7 validator API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCP server
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docker-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../matchbox-engine-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    matchbox-engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cda-logical-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CDA logical model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../explanation/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Explanation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Explanation
+  
+
+          </label>
+          <ul class="md-nav__list">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/validation-engines/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation engines
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/package-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Package management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/memory-and-performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Memory and performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/validation-errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Understanding validation errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/terminology/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminology in validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/terminology-server-interactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terminology server interactions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/ai-assisted-validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI-assisted validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/comparison-with-hapi-fhir/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison with the HAPI FHIR validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../explanation/mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mapping and transformation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc">
+      
+        <li class="md-nav__item">
+  <a href="#validate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $validate
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="$validate">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#validate-type-level" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Type-level validation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#auto-install-ig" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Auto-installation of implementation guides
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#transform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $transform
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#convert" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $convert
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#list" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $list
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#extract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $extract
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#assemble" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $assemble
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-npm-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $install-npm-package
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#load-all" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $load-all
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#get-profiles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $get-profiles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#list-recognizable-documents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $list-recognizable-documents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#terminology" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminology operations
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Terminology operations">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#validate-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        $validate-code
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tx-reg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Terminology server registry
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+  
+
+          
+            <div class="md-content" data-md-component="content">
+              
+              
+              
+              <article class="md-content__inner md-typeset" data-pagefind-body>
+                
+                  
+  
+  
+
+
+<h1 id="fhir-operations">FHIR operations</h1>
+<p>matchbox-server exposes a FHIR API under <code>[base]</code> = <code>http(s)://&lt;host&gt;:&lt;port&gt;/matchboxv3/fhir</code>. This page describes the
+operations that Matchbox adds or implements. The capabilities of a server are in its CapabilityStatement
+(<code>GET [base]/metadata</code>), the operations are described by their OperationDefinitions
+(<code>GET [base]/OperationDefinition</code>), and an OpenAPI description (Swagger UI) is available at <code>[base]/swagger-ui/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#validate"><code>$validate</code></a></td>
+<td><code>POST [base]/$validate</code>, <code>POST [base]/{Type}/$validate</code></td>
+<td>Validate a resource against a profile</td>
+</tr>
+<tr>
+<td><a href="#transform"><code>$transform</code></a></td>
+<td><code>POST [base]/StructureMap/$transform</code></td>
+<td>Transform a resource with a StructureMap</td>
+</tr>
+<tr>
+<td><a href="#convert"><code>$convert</code></a></td>
+<td><code>POST [base]/StructureMap/$convert</code></td>
+<td>Convert a map in the FHIR mapping language into a StructureMap</td>
+</tr>
+<tr>
+<td><a href="#list"><code>$list</code></a></td>
+<td><code>GET [base]/StructureMap/$list</code></td>
+<td>List the available StructureMaps</td>
+</tr>
+<tr>
+<td><a href="#extract"><code>$extract</code></a></td>
+<td><code>POST [base]/QuestionnaireResponse/$extract</code></td>
+<td>Extract resources from a QuestionnaireResponse (SDC)</td>
+</tr>
+<tr>
+<td><a href="#assemble"><code>$assemble</code></a></td>
+<td><code>POST [base]/Questionnaire/$assemble</code></td>
+<td>Assemble a modular Questionnaire (SDC)</td>
+</tr>
+<tr>
+<td><a href="#install-npm-package"><code>$install-npm-package</code></a></td>
+<td><code>POST [base]/$install-npm-package</code></td>
+<td>Install a FHIR package</td>
+</tr>
+<tr>
+<td><a href="#load-all"><code>$load-all</code></a></td>
+<td><code>POST [base]/ImplementationGuide/$load-all</code></td>
+<td>Install again the implementation guides of the configuration</td>
+</tr>
+<tr>
+<td><a href="#get-profiles"><code>$get-profiles</code></a></td>
+<td><code>POST [base]/Bundle/$get-profiles</code></td>
+<td>Find the profiles that match a document Bundle</td>
+</tr>
+<tr>
+<td><a href="#list-recognizable-documents"><code>$list-recognizable-documents</code></a></td>
+<td><code>GET [base]/Bundle/$list-recognizable-documents</code></td>
+<td>List the document profiles that can be recognized</td>
+</tr>
+<tr>
+<td><a href="#terminology">Terminology operations</a></td>
+<td><code>/matchboxv3/tx</code></td>
+<td>Internal terminology server</td>
+</tr>
+<tr>
+<td><a href="#tx-reg">Terminology server registry</a></td>
+<td><code>GET /matchboxv3/tx-reg/resolve</code></td>
+<td>Tells the validator which terminology server to use</td>
+</tr>
+</tbody>
+</table>
+<p>The conformance resources of the installed implementation guides (StructureDefinition, ValueSet, CodeSystem,
+ConceptMap, NamingSystem, StructureMap, Questionnaire, ImplementationGuide) can be read and searched with the usual
+FHIR interactions.</p>
+<h2 id="validate">$validate</h2>
+<p>Validates a resource (or an instance of a logical model, e.g. a CDA document) against a profile of the installed
+implementation guides.</p>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">POST</span> <span class="nn">[base]/$validate?profile={canonical}</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/fhir+json</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter IN</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>body</em></td>
+<td>1..1</td>
+<td>The resource to validate. The <code>Content-Type</code> header says whether it is <code>application/fhir+json</code> or <code>application/fhir+xml</code>.</td>
+</tr>
+<tr>
+<td><code>profile</code></td>
+<td>1..1</td>
+<td>The canonical URL of the profile to validate against, with an optional business version (<code>canonical|version</code>).</td>
+</tr>
+<tr>
+<td><code>ig</code></td>
+<td>0..1</td>
+<td>The implementation guide and its version to use for the validation, e.g. <code>ch.fhir.ig.ch-core#3.0.0</code>.</td>
+</tr>
+<tr>
+<td>other parameters</td>
+<td>0..1</td>
+<td>Any <a href="../configuration/#validation-parameters">validation parameter</a>, e.g. <code>txServer</code>, <code>analyzeErrorsWithLlm</code>; it overrides the default value of the configuration.</td>
+</tr>
+<tr>
+<td><code>llmProvider</code>, <code>llmModelName</code>, <code>llmApiKey</code></td>
+<td>0..1</td>
+<td>The <a href="../configuration/#llm">LLM</a> to use for the analysis of this validation, instead of the configured one.</td>
+</tr>
+</tbody>
+</table>
+<p>The profiles that can be used are listed as <code>targetProfile</code> of the <code>profile</code> parameter in the OperationDefinition of
+the operation (<code>GET [base]/OperationDefinition/-s-validate</code>), with and without their business version.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter OUT</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>return</code></td>
+<td>1..1</td>
+<td>An <code>OperationOutcome</code> with the issues of severity <code>fatal</code>, <code>error</code>, <code>warning</code> or <code>information</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>The first issue of the <code>OperationOutcome</code> is always an <code>information</code> issue that describes how the validation was done:
+the profile and its version, the loaded packages, the duration, the versions of Matchbox, HAPI FHIR and
+<code>org.hl7.fhir.core</code>, and all the validation parameters. For example:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Validation for profile http://fhir.ch/ig/ch-core/StructureDefinition/ch-core-patient|3.0.0 (2018-10-15T00:00:00+10:00)
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>with packages: hl7.fhir.xver-extensions#0.0.13, hl7.fhir.r4.core#4.0.1, hl7.terminology#5.1.0,
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>ihe.formatcode.fhir#1.1.0, ch.fhir.ig.ch-epr-term#2.0.8, ch.fhir.ig.ch-core#3.0.0 No Issues detected. Total: 4430ms
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>powered by matchbox-engine 3.1.0, hapi-fhir 6.2.5 and org.hl7.fhir.core 5.6.92 validation parameters Parameters
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>{doNative=false, hintAboutNonMustSupport=false, recursive=false, …, txServer='http://tx.fhir.org', …}
+</span></code></pre></div>
+<p>If no issue has the severity <code>fatal</code> or <code>error</code>, the <code>OperationOutcome</code> contains an <code>information</code> issue with the text
+<em>No fatal or error issues detected, the validation has passed</em>.</p>
+<h3 id="validate-type-level">Type-level validation</h3>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nf">POST</span> <span class="nn">[base]/{Type}/$validate</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></code></pre></div>
+<p>The operation exists for every resource type of the FHIR version of the server, as defined by the FHIR specification.
+The type in the URL says which resource is expected, so the resource can be wrapped in a <code>Parameters</code> resource:</p>
+<table>
+<thead>
+<tr>
+<th>Request body</th>
+<th>Validated resource</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a resource of type <code>{Type}</code></td>
+<td>the body itself</td>
+</tr>
+<tr>
+<td>a <code>Parameters</code> with a <code>resource</code> parameter of type <code>{Type}</code></td>
+<td>the resource in the parameter</td>
+</tr>
+<tr>
+<td>a <code>Parameters</code> posted to <code>Parameters/$validate</code></td>
+<td>the <code>Parameters</code> itself, it's not read as an envelope</td>
+</tr>
+<tr>
+<td>anything else, e.g. a <code>Parameters</code> whose <code>resource</code> has another type</td>
+<td>not validated, an <code>error</code> issue names the expected type</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>profile</code> is optional on the type level; the first match is used:</p>
+<ol>
+<li>the <code>profile</code> query parameter;</li>
+<li>the <code>profile</code> parameter of the <code>Parameters</code> envelope;</li>
+<li><code>meta.profile</code> of the resource. With several profiles, the first one selects the validation engine (and the
+   implementation guide); an <code>information</code> issue lists the other ones, which are only validated if they're known in
+   that implementation guide;</li>
+<li>the base definition <code>http://hl7.org/fhir/StructureDefinition/{Type}</code>.</li>
+</ol>
+<p>The response is the same <code>OperationOutcome</code> as on the system level; the first issue tells which profile was used. All
+other validation parameters are query parameters, as on the system level.</p>
+<p>A JSON resource in a <code>Parameters</code> is validated exactly as it was sent (the line and column of an issue are relative to
+the resource, not to the <code>Parameters</code>). An XML resource in a <code>Parameters</code> is serialized again, because it inherits its
+namespaces from the envelope.</p>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nf">POST</span> <span class="nn">[base]/DocumentReference/$validate</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="na">Accept</span><span class="o">:</span> <span class="l">application/fhir+json</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/fhir+json</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="p">{</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nt">"resourceType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Parameters"</span><span class="p">,</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="nt">"parameter"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="p">{</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"resource"</span><span class="p">,</span>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">      </span><span class="nt">"resource"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">        </span><span class="nt">"resourceType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"DocumentReference"</span><span class="p">,</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">        </span><span class="nt">"meta"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="w">          </span><span class="nt">"profile"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="s2">"http://fhir.ch/ig/ch-ekm/StructureDefinition/ch-ekm-documentreference"</span><span class="w"> </span><span class="p">]</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">        </span><span class="p">},</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">        </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"current"</span><span class="p">,</span>
+</span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">        </span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"attachment"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"contentType"</span><span class="p">:</span><span class="w"> </span><span class="s2">"application/fhir+json"</span><span class="p">,</span><span class="w"> </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Bundle/1013"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">]</span>
+</span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">      </span><span class="p">}</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">    </span><span class="p">}</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">  </span><span class="p">]</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="p">}</span>
+</span></code></pre></div>
+<h3 id="auto-install-ig">Auto-installation of implementation guides</h3>
+<p>If the server isn't in read-only mode (<code>httpReadOnly: false</code>), an implementation guide of the <code>ig</code> parameter that
+isn't installed yet is installed from the package registry with its dependencies, before the validation. It needs an
+exact version (<code>id#version</code>, not <code>id</code>, <code>id#latest</code> or <code>id#1.0.x</code>). The first request for a large implementation guide
+takes time.</p>
+<p>If the implementation guide isn't installed and can't be installed (the server is in read-only mode, no exact version,
+or the package registry doesn't have the package), the <code>OperationOutcome</code> has one error with the reason, and the
+resource isn't validated.</p>
+<p>Only the <code>ig</code> parameter installs an implementation guide: a <code>profile</code> that no installed implementation guide has is
+an error. The other validation APIs do the same for their <code>ig</code> parameter: the
+<a href="../itb-api/">ITB API</a> and the <a href="../core-api/#implementation-guides">HL7 validator API</a>.</p>
+<h2 id="transform">$transform</h2>
+<p>Transforms a resource with a StructureMap, see
+<a href="https://www.hl7.org/fhir/operation-structuremap-transform.html">StructureMap/$transform</a>.</p>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="err">POST [base]/StructureMap/$transform?source={canonical of </span><span class="nf">the</span> <span class="nn">StructureMap}</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/fhir+json</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Parameter IN</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td>0..1</td>
+<td>The canonical URL of the StructureMap to use (query parameter, or parameter of a <code>Parameters</code> body). The map must exist on the server.</td>
+</tr>
+<tr>
+<td><code>debug</code></td>
+<td>0..1</td>
+<td>Query parameter. <code>true</code> to get the trace of the transformation, see below.</td>
+</tr>
+<tr>
+<td><em>body</em></td>
+<td>1..1</td>
+<td>The resource to transform, or a <code>Parameters</code> resource with the following parameters.</td>
+</tr>
+<tr>
+<td><code>resource</code></td>
+<td>0..1</td>
+<td>In a <code>Parameters</code> body: the resource to transform, as a string (JSON or XML).</td>
+</tr>
+<tr>
+<td><code>map</code></td>
+<td>0..1</td>
+<td>In a <code>Parameters</code> body: the StructureMap to use, as a string: a <code>StructureMap</code> in JSON or XML, or a map in the FHIR mapping language.</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>0..1</td>
+<td>In a <code>Parameters</code> body: a <code>StructureDefinition</code>, or a <code>Bundle</code> of them, used by the map, as a string.</td>
+</tr>
+</tbody>
+</table>
+<p>Either <code>source</code> or <code>map</code> must be provided. The response is the transformed resource, in the format of the <code>Accept</code>
+header.</p>
+<p>The request has one of two forms:</p>
+<ul>
+<li><strong><code>source</code> as a query parameter</strong>: the body is the resource to transform, as it is. It can be a FHIR resource of
+  any FHIR version, or an instance of a logical model, e.g. a CDA document in XML: it is parsed with the structure that
+  the map declares as its first source. The format is taken from the <code>Content-Type</code> header (<code>json</code> or <code>xml</code>), or
+  detected from the content.</li>
+<li><strong>without <code>source</code> in the query</strong>: the body must be a <code>Parameters</code> resource in the FHIR version of the server, with
+  the parameter <code>resource</code> and either <code>source</code> or <code>map</code>. A map and models sent in the request are only used for this
+  request, they aren't stored. This form works in all modes.</li>
+</ul>
+<p>The engine that runs the transformation is chosen from the canonical URL of the map: the implementation guide that
+contains the map is used. There is no <code>ig</code> parameter.</p>
+<p>The response is the target of the map, in JSON if the <code>Accept</code> header contains <code>application/fhir+json</code> or
+<code>application/json+fhir</code>, in XML otherwise. It isn't wrapped in a <code>Parameters</code>.</p>
+<p>With <code>debug=true</code>, the response is a <code>Parameters</code> in the FHIR version of the server, with the parameters:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter OUT</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>result</code></td>
+<td>the transformed resource, as a string</td>
+</tr>
+<tr>
+<td><code>trace</code></td>
+<td>the trace of the rules that were executed, as parts</td>
+</tr>
+<tr>
+<td><code>parameters</code></td>
+<td>the parameters that were used: <code>evaluator</code> (the version of Matchbox) and <code>map</code> (the <code>StructureMap</code>)</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>several <code>source</code> query parameters; no <code>source</code> in the query and the body isn't a <code>Parameters</code>; the <code>Parameters</code> has no <code>resource</code>, or neither <code>source</code> nor <code>map</code>; <code>model</code> isn't a <code>StructureDefinition</code> or a <code>Bundle</code></td>
+</tr>
+<tr>
+<td>422</td>
+<td>the map isn't found (<em>Map not available with canonical url …</em>), or no engine could be initialized</td>
+</tr>
+<tr>
+<td>500</td>
+<td>an error during the transformation, e.g. a rule that fails or a source that can't be parsed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="convert">$convert</h2>
+<p>Converts a map in the FHIR mapping language (<code>Content-Type: text/fhir-mapping</code>) into a <code>StructureMap</code> resource, without
+storing it.</p>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nf">POST</span> <span class="nn">[base]/StructureMap/$convert</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="na">Content-Type</span><span class="o">:</span> <span class="l">text/fhir-mapping</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="na">Accept</span><span class="o">:</span> <span class="l">application/fhir+json</span>
+</span></code></pre></div>
+<p>A map in the FHIR mapping language can also be stored directly with <code>POST [base]/StructureMap</code> or
+<code>PUT [base]/StructureMap/{id}</code> and the content type <code>text/fhir-mapping</code> (optionally with a FHIR version:
+<code>text/fhir-mapping;fhirVersion=5.0</code>). This is only allowed in the
+<a href="../../explanation/validation-engines/#only-one-engine"><code>onlyOneEngine</code> mode</a>: otherwise the request is rejected with
+HTTP 405. A map with a syntax error is rejected with HTTP 500 and an <code>OperationOutcome</code> that gives the position of the
+error.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter IN</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>body</em> (<code>input</code>)</td>
+<td>1..1</td>
+<td>The map in the FHIR mapping language, with <code>Content-Type: text/fhir-mapping</code>.</td>
+</tr>
+<tr>
+<td><code>ig</code>, <code>from</code>, <code>to</code></td>
+<td>0..1</td>
+<td>Declared for compatibility, but ignored.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Parameter OUT</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output</code></td>
+<td>1..1</td>
+<td>The <code>StructureMap</code>, returned as the body, in JSON or XML according to the <code>Accept</code> header.</td>
+</tr>
+</tbody>
+</table>
+<p>The map is parsed in the FHIR version of the server, or in the version given in the content type
+(<code>text/fhir-mapping;fhirVersion=5.0</code>). The operation is available in all modes.</p>
+<p>There is no conversion in the other direction: a <code>StructureMap</code> sent as JSON or XML is returned unchanged, not as a
+map in the FHIR mapping language. The StructureMaps that are created with the content type <code>text/fhir-mapping</code> have
+the map in the FHIR mapping language as their narrative (<code>text</code>).</p>
+<h2 id="list">$list</h2>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nf">GET</span> <span class="nn">[base]/StructureMap/$list</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></code></pre></div>
+<p>Returns a <code>Bundle</code> of type <code>searchset</code> with the StructureMaps of the installed implementation guides and, in the
+<code>onlyOneEngine</code> mode, the ones of the engine. Only a minimal subset of the elements of each StructureMap is returned
+(e.g. its name and URL): the operation is meant for clients that display a list of maps.</p>
+<h2 id="extract">$extract</h2>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nf">POST</span> <span class="nn">[base]/QuestionnaireResponse/$extract</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></code></pre></div>
+<p>Extracts resources from a <code>QuestionnaireResponse</code> with the StructureMap referenced by its <code>Questionnaire</code>, see
+<a href="https://build.fhir.org/ig/HL7/sdc/extraction.html#map-extract">SDC StructureMap-based extraction</a> and the
+<a href="http://build.fhir.org/ig/HL7/sdc/OperationDefinition-QuestionnaireResponse-extract.html">OperationDefinition</a>.</p>
+<p>The body is either the <code>QuestionnaireResponse</code> itself, or a <code>Parameters</code> resource:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter IN</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>questionnaire-response</code></td>
+<td>1..1</td>
+<td>The <code>QuestionnaireResponse</code> to extract data from.</td>
+</tr>
+<tr>
+<td><code>questionnaire</code></td>
+<td>0..1</td>
+<td>Matchbox extension. The <code>Questionnaire</code>, if it isn't on the server. Its <code>url</code> must be equal to <code>QuestionnaireResponse.questionnaire</code>.</td>
+</tr>
+<tr>
+<td><code>structure-map</code></td>
+<td>0..1</td>
+<td>Matchbox extension. The <code>StructureMap</code>, if it isn't on the server: as a resource, or as a string in the FHIR mapping language.</td>
+</tr>
+</tbody>
+</table>
+<p>The operation:</p>
+<ol>
+<li>finds the <code>Questionnaire</code> of <code>QuestionnaireResponse.questionnaire</code>: the one of the request, or the one installed
+   on the server;</li>
+<li>reads the canonical URL of the map in its extension
+   <code>http://hl7.org/fhir/uv/sdc/StructureDefinition/sdc-questionnaire-targetStructureMap</code>;</li>
+<li>transforms the <code>QuestionnaireResponse</code> with that map, which is the one of the request or the one installed on the
+   server.</li>
+</ol>
+<p>The response is the resource created by the map (a single resource, or a <code>Bundle</code>, e.g. of type <code>transaction</code>), as
+the body; it isn't wrapped in a <code>Parameters</code>. The request and the response can be in another FHIR version than the
+server, with the <code>fhirVersion</code> parameter of the <code>Content-Type</code> and <code>Accept</code> headers.</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Cause</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td>the <code>structure-map</code> string can't be parsed (<em>Unable to parse the FML language</em>)</td>
+</tr>
+<tr>
+<td>422</td>
+<td>the body isn't a <code>Parameters</code> or a <code>QuestionnaireResponse</code>; <code>questionnaire-response</code> is missing; the response has no <code>questionnaire</code>; the <code>questionnaire</code> of the request has another <code>url</code>; the questionnaire isn't found; it has no <code>targetStructureMap</code> extension</td>
+</tr>
+<tr>
+<td>500</td>
+<td>an error during the transformation, e.g. the map isn't found or a rule fails</td>
+</tr>
+</tbody>
+</table>
+<p>See <a href="../../how-to/extract-questionnaire-response/">Extract data from a QuestionnaireResponse</a> for examples.</p>
+<h2 id="assemble">$assemble</h2>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nf">POST</span> <span class="nn">[base]/Questionnaire/$assemble</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></code></pre></div>
+<p>Assembles a modular <code>Questionnaire</code> from its sub-questionnaires (preliminary support), see
+<a href="https://build.fhir.org/ig/HL7/sdc/modular.html">SDC modular forms</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter IN</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>questionnaire</code></td>
+<td>1..1</td>
+<td>The modular <code>Questionnaire</code>, in a <code>Parameters</code> body.</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Parameter OUT</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>return</code></td>
+<td>1..1</td>
+<td>The assembled <code>Questionnaire</code>, returned as the body (not wrapped in a <code>Parameters</code>).</td>
+</tr>
+</tbody>
+</table>
+<p>The sub-questionnaires are read from the installed implementation guides (or, in the <code>onlyOneEngine</code> mode, from the
+engine); they can't be sent with the request.</p>
+<p>Supported:</p>
+<ul>
+<li>the items with the extension <code>sdc-questionnaire-subQuestionnaire</code> are replaced by the items of the referenced
+  questionnaire, recursively. The version of the canonical is ignored. An item whose questionnaire isn't found is kept
+  as it is, without an error;</li>
+<li>an extension <code>sdc-questionnaire-assembledFrom</code> (<code>url|version</code>) is added for each sub-questionnaire;</li>
+<li>the version of the assembled questionnaire is <code>&lt;version&gt;-assembled</code>, and its narrative is removed;</li>
+<li>the extension <code>sdc-questionnaire-assemble-expectation</code> is adjusted: <code>assemble-root</code> is removed, the other codes
+  become <code>independent-…</code>;</li>
+<li>a <code>linkIdPrefix</code> defined with the extension <code>variable</code> (a FHIRPath expression that is evaluated without context,
+  e.g. <code>'name.'</code>) is prepended to the <code>linkId</code> of the items of the sub-questionnaires that declare <code>linkIdPrefix</code> in
+  their extension <code>sdc-questionnaire-assembleContext</code>.</li>
+</ul>
+<p>Not supported: the language check, the propagation of contained resources and of extensions (<code>cqf-library</code>,
+<code>launch-context</code>, <code>variable</code>, <code>questionnaire-constraint</code>, <code>itemPopulationContext</code>, <code>itemExtractionContext</code>), the
+<code>linkIdPrefix</code> in <code>enableWhen.question</code>, in contained resources and in expressions, <code>%linkIdPrefix</code> in the expression
+of the <code>variable</code>, the <code>item.definition</code> propagation, the detection of recursive references and of duplicate
+<code>linkId</code>s, and the validation of the result. The response is never a <code>Parameters</code> with an <code>outcome</code>.</p>
+<h2 id="install-npm-package">$install-npm-package</h2>
+<p>Installs a FHIR package (NPM package) into the database. It is only available if the read-only mode is disabled.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter IN</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>1..1</td>
+<td>The name of the package (query parameter).</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>1..1</td>
+<td>The version of the package (query parameter).</td>
+</tr>
+<tr>
+<td><em>body</em></td>
+<td>1..1</td>
+<td>The content of the NPM package (<code>package.tgz</code>).</td>
+</tr>
+</tbody>
+</table>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nf">POST</span> <span class="nn">[base]/$install-npm-package?name=ch.fhir.ig.ch-core&amp;version=4.0.1</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="na">Content-Type</span><span class="o">:</span> <span class="l">application/gzip</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>&lt;gzip content of the NPM package&gt;
+</span></code></pre></div>
+<p>The response is an <code>OperationOutcome</code> with the messages of the installation and the list of installed resources.</p>
+<h2 id="load-all">$load-all</h2>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nf">POST</span> <span class="nn">[base]/ImplementationGuide/$load-all</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></code></pre></div>
+<p>Installs again the implementation guides of the configuration (<code>hapi.fhir.implementationguides</code>). The response is an
+<code>OperationOutcome</code>.</p>
+<h2 id="get-profiles">$get-profiles</h2>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nf">POST</span> <span class="nn">[base]/Bundle/$get-profiles</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></code></pre></div>
+<p>Takes a <code>Bundle</code> of type <code>document</code> (as body, or as <code>resource</code> parameter of a <code>Parameters</code>) and returns the profiles of
+the installed implementation guides that may apply to it. The profiles are found by comparing the type and category
+codes of the <code>Composition</code> with the fixed patterns of the installed document profiles.</p>
+<h2 id="list-recognizable-documents">$list-recognizable-documents</h2>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nf">GET</span> <span class="nn">[base]/Bundle/$list-recognizable-documents</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></code></pre></div>
+<p>A debug operation that lists the document profiles that <code>$get-profiles</code> can recognize, as a <code>Parameters</code> resource: one
+<code>profile</code> parameter per profile, with the extensions <code>composition-type</code> and <code>composition-category</code>.</p>
+<h2 id="terminology">Terminology operations</h2>
+<p>The internal terminology server has its own base address, <code>[tx]</code> = <code>http(s)://&lt;host&gt;:&lt;port&gt;/matchboxv3/tx</code>. It
+implements the two operations that the validator needs to check codes:</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Endpoint</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$validate-code</code></td>
+<td><code>POST [tx]/CodeSystem/$validate-code</code></td>
+<td>Checks whether a code exists in a code system</td>
+</tr>
+<tr>
+<td><code>$validate-code</code></td>
+<td><code>POST [tx]/ValueSet/$validate-code</code></td>
+<td>Checks whether a code is in a value set</td>
+</tr>
+</tbody>
+</table>
+<p>The CapabilityStatement of the terminology server is at <code>GET [tx]/metadata</code>.</p>
+<p>Other terminology operations are <strong>not implemented</strong>: <code>CodeSystem/$lookup</code> and <code>ValueSet/$expand</code> are declared but
+return no result (HTTP 404), and the system-level operations (<code>[tx]/$validate-code</code>, <code>[tx]/$batch-validate-code</code>,
+<code>[tx]/$versions</code>) are rejected (HTTP 400). The internal terminology server is made for the validator of Matchbox, it is
+not a general-purpose terminology server. Its limits are described in
+<a href="../../explanation/terminology/#the-internal-terminology-server">Terminology in validation</a>.</p>
+<h3 id="validate-code">$validate-code</h3>
+<p>Both operations take a <code>Parameters</code> body (in the FHIR version of the server) and return a <code>Parameters</code>.</p>
+<p><code>ValueSet/$validate-code</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter IN</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>code</code></td>
+<td>0..1</td>
+<td>A code alone. It is always accepted, without any check.</td>
+</tr>
+<tr>
+<td><code>coding</code></td>
+<td>0..1</td>
+<td>The <code>Coding</code> to check.</td>
+</tr>
+<tr>
+<td><code>codeableConcept</code></td>
+<td>0..1</td>
+<td>The <code>CodeableConcept</code> to check; it is valid if one of its codings is in the value set.</td>
+</tr>
+<tr>
+<td><code>valueSet</code></td>
+<td>0..1</td>
+<td>The <code>ValueSet</code> to check against, as a resource.</td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>0..1</td>
+<td>The canonical URL of a value set that was sent earlier with the same <code>cache-id</code>.</td>
+</tr>
+<tr>
+<td><code>cache-id</code></td>
+<td>0..1</td>
+<td>The id of the validator's cache: the expansion of a <code>valueSet</code> is kept under this id, to be used with <code>url</code>.</td>
+</tr>
+<tr>
+<td><code>valueSetMode</code></td>
+<td>0..1</td>
+<td><code>NO_MEMBERSHIP_CHECK</code> to accept the code without checking it.</td>
+</tr>
+<tr>
+<td><code>inferSystem</code></td>
+<td>0..1</td>
+<td><code>true</code> to use the first code system of the value set when the coding has no <code>system</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>Other parameters (e.g. <code>mode</code>, <code>lenient-display-validation</code>, <code>default-to-latest-version</code>, <code>profile-url</code>) are ignored.
+<code>coding</code> or <code>codeableConcept</code> is required (otherwise HTTP 422).</p>
+<p>The code is checked against the expansion of the value set, done in memory by HAPI FHIR. The code is accepted
+without a check when the value set isn't sent or isn't in the cache, when the expansion is empty, or when it fails
+and the code isn't explicitly included or excluded (by a <code>concept</code> or a <code>regex</code> filter) in the <code>compose</code> of the value
+set.</p>
+<p><code>CodeSystem/$validate-code</code> takes a <code>coding</code> or a <code>codeableConcept</code> and always accepts it: the internal terminology
+server doesn't know the content of the code systems.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter OUT</th>
+<th>Card.</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>result</code></td>
+<td>1..1</td>
+<td><code>true</code> if the code is valid, <code>false</code> otherwise.</td>
+</tr>
+<tr>
+<td><code>code</code>, <code>system</code>, <code>version</code>, <code>display</code></td>
+<td>0..1</td>
+<td>The elements of the <code>coding</code> that was checked (the first valid one of a <code>codeableConcept</code>).</td>
+</tr>
+<tr>
+<td><code>codeableConcept</code></td>
+<td>0..1</td>
+<td>The <code>codeableConcept</code> that was checked (<code>CodeSystem/$validate-code</code>, and when invalid).</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>0..1</td>
+<td>If invalid: why, e.g. <em>The provided Coding/CodeableConcept is not in the value set …</em>.</td>
+</tr>
+<tr>
+<td><code>issues</code></td>
+<td>0..1</td>
+<td>If invalid: an <code>OperationOutcome</code> with an <code>error</code> issue of type <code>code-invalid</code> (<code>not-in-vs</code>).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="tx-reg">Terminology server registry</h2>
+<div class="language-http highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nf">GET</span> <span class="nn">/matchboxv3/tx-reg/resolve</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></code></pre></div>
+<p>Answers the <code>resolve</code> request of a terminology server registry, with which a validator asks which terminology server
+to use for a code system (see the validation parameter <code>txUseEcosystem</code>). Matchbox always answers with a single
+candidate: the terminology server of its configuration (<code>matchbox.fhir.context.txServer</code>).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+          <div class="md-top" data-md-component="top" hidden>
+  <div class="md-top__center">
+    <button type="button" class="md-top__button md-top__button--main" data-md-action="top">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+      <span>Back to top</span>
+    </button>
+    
+      
+      
+      <label class="md-top__button md-top__side md-top__side--nav" for="__drawer" >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-panel-left" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+      </label>
+    
+    
+      
+      
+      <label class="md-top__button md-top__side md-top__side--toc" for="__toc" >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-panel-right" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg>
+      </label>
+    
+  </div>
+</div>
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://jaywhj.github.io/mkdocs-materialx/" target="_blank" rel="noopener">
+      MaterialX
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+          
+          
+        
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "code": null, "features": ["navigation.tabs", "navigation.indexes", "navigation.top", "content.code.copy"], "search": {"options": {"baseUrl": "../..", "bundleUrl": "../../search/", "highlight": false, "searchOptions": {}}, "provider": "pagefind"}, "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "code.collapse": "Collapse", "code.download": "Download", "code.expand": "Expand remaining # lines", "code.select": "Toggle line selection", "search.offline": "Switch to Lunr for offline search", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.50eacf89.min.js"></script>
+      
+    
+  </body>
+</html>
