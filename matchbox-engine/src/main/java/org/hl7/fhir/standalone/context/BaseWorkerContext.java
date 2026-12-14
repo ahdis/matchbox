@@ -1868,17 +1868,17 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
 
   // matchbox patch: the cache key of a Coding without a version contains the version of the code system (#721)
   /**
-   * The Coding that the terminology cache key of a validation is made of: a Coding without a version gets the version
-   * of the code system that this context has, so that contexts with different versions of a code system (e.g. the
-   * engines for two versions of an IG) don't use each other's results. They share them through a cache folder, and
-   * copies of a context shared the cache itself. The Coding is returned as it is if it has a version or if this
-   * context doesn't have the code system (e.g. one that only the terminology server knows).
+   * The Coding that the terminology cache key of a validation or a subsumption test is made of: a Coding without a
+   * version gets the version of the code system that this context has, so that contexts with different versions of a
+   * code system (e.g. the engines for two versions of an IG) don't use each other's results. They share them through
+   * a cache folder, and copies of a context shared the cache itself. The Coding is returned as it is if it has a
+   * version or if this context doesn't have the code system (e.g. one that only the terminology server knows).
    */
   public Coding codingForCacheKey(Coding code) {
     if (code == null || !code.hasSystem() || code.hasVersion()) {
       return code;
     }
-    // no locator and no implicit code systems: making the key must not load anything
+    // no locator and no implicit code systems: making the key doesn't fetch anything from outside the context
     CodeSystem cs = fetchResource(CodeSystem.class, code.getSystem(), VersionResolutionRules.defaultRule());
     if (cs == null || !cs.hasVersion()) {
       return code;
@@ -2116,7 +2116,7 @@ public abstract class BaseWorkerContext extends I18nBase implements IWorkerConte
       return null;
     }
 
-    final CacheToken cacheToken = cachingAllowed && txCache != null ? txCache.generateSubsumesToken(options, parent, child, getExpansionParametersForCacheToken()) : null;
+    final CacheToken cacheToken = cachingAllowed && txCache != null ? txCache.generateSubsumesToken(options, codingForCacheKey(parent), codingForCacheKey(child), getExpansionParametersForCacheToken()) : null; // matchbox patch #721: codingForCacheKey
     if (cachingAllowed && txCache != null) {
       Boolean res = txCache.getSubsumes(cacheToken);
       if (res != null) {

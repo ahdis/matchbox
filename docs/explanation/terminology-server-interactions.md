@@ -281,6 +281,7 @@ the validation parameter `txServerCache` is `true` (the default), and disables t
 matchbox-engine, `engine.useTxCacheFolder(folder)` stores the cache in a folder, `engine.disableTxCache()` disables it
 (`engine.initTxCache(folder)` is deprecated). A copy of an engine (`new MatchboxEngine(engine)`, an engine for an IG in
 matchbox-server) has its own cache, in memory only until its folder is set. The engines of matchbox-server share the
-folder of a terminology server, so the cache key of a Coding without a version contains the version of the code
-system that the engine has: engines with different versions of a code system (e.g. for two versions of an IG) don't
-use each other's results (#721).
+folder of a terminology server, so the cache key of the validation of a Coding without a version, and of a
+subsumption test, contains the version of the code system that the engine has: engines with different versions of a
+code system (e.g. for two versions of an IG) don't use each other's results (#721). The key of an expansion doesn't
+contain the versions of the code systems yet.

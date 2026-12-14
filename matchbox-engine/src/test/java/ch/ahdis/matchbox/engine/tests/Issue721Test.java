@@ -2,6 +2,7 @@ package ch.ahdis.matchbox.engine.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,6 +12,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import org.hl7.fhir.model.core.CodeSystem;
+import org.hl7.fhir.model.core.CodeableConcept;
 import org.hl7.fhir.model.core.Coding;
 import org.hl7.fhir.model.core.Enumerations;
 import org.hl7.fhir.model.core.ValueSet;
@@ -51,6 +53,8 @@ class Issue721Test {
 	private static final String CODE_V2_ONLY = "604";
 	// in version 1.0.0 of the code system, but not in version 2.0.0
 	private static final String CODE_V1_ONLY = "999";
+
+	private static final String SAVED_BY_V1 = "Unknown code '604' (saved by the engine with version 1.0.0)";
 
 	private final MatchboxEngine main;
 
@@ -108,15 +112,83 @@ class Issue721Test {
 		cacheV1.cacheValidation(
 			cacheV1.generateValidationToken(options, contextV1.codingForCacheKey(coding), (ValueSet) null,
 				contextV1.getExpansionParameters()),
-			new ValidationResult(IssueSeverity.ERROR, "Unknown code '604' (saved by the engine with version 1.0.0)", null),
+			new ValidationResult(IssueSeverity.ERROR, SAVED_BY_V1, null),
 			TerminologyCache.PERMANENT);
 		cacheV1.save();
-		assertFalse(contextV1.validateCode(options, coding, null).isOk());
+		assertEquals(SAVED_BY_V1, contextV1.validateCode(options, coding, null).getMessage());
 
 		final MatchboxEngine engineV2 = this.engineWithCodeSystem("2.0.0", "152", "032", CODE_V2_ONLY);
 		engineV2.useTxCacheFolder(folder.toString());
 		final ValidationResult result = engineV2.getContext().validateCode(options, coding, null);
 		assertTrue(result.isOk(), result.getMessage());
+	}
+
+	/**
+	 * As {@link #savedResultsOfAnotherCodeSystemVersionAreNotUsed}, for a CodeableConcept with a Coding of the code system
+	 * and one of a code system that the engines don't have.
+	 */
+	@Test
+	void savedCodeableConceptResultsOfAnotherCodeSystemVersionAreNotUsed(final @TempDir Path folder) throws Exception {
+		final ValidationOptions options = ValidationOptions.defaults();
+		final CodeableConcept concept = new CodeableConcept();
+		concept.addCoding(new Coding(CS_URL, CODE_V2_ONLY, null));
+		concept.addCoding(new Coding("http://matchbox.health/test/CodeSystem/unknown", "x", null));
+
+		final MatchboxEngine engineV1 = this.engineWithCodeSystem("1.0.0", "152", "032", CODE_V1_ONLY);
+		engineV1.useTxCacheFolder(folder.toString());
+		final SimpleWorkerContext contextV1 = engineV1.getContext();
+		final TerminologyCache cacheV1 = contextV1.getTxCache();
+		cacheV1.cacheValidation(
+			cacheV1.generateValidationToken(options, contextV1.codeableConceptForCacheKey(concept), (ValueSet) null,
+				contextV1.getExpansionParameters()),
+			new ValidationResult(IssueSeverity.ERROR, SAVED_BY_V1, null),
+			TerminologyCache.PERMANENT);
+		cacheV1.save();
+		assertEquals(SAVED_BY_V1, contextV1.validateCode(options, concept, null).getMessage());
+		assertFalse(concept.getCodingList().get(0).hasVersion(), "the key is made of a copy");
+
+		final MatchboxEngine engineV2 = this.engineWithCodeSystem("2.0.0", "152", "032", CODE_V2_ONLY);
+		engineV2.useTxCacheFolder(folder.toString());
+		assertNotEquals(SAVED_BY_V1, engineV2.getContext().validateCode(options, concept, null).getMessage());
+	}
+
+	/**
+	 * The result of a subsumption test is saved in the cache folder, also if the engine tested it itself: the engine
+	 * with a version of the code system in which 032 is not a child of 152 must not use the result of the other one.
+	 */
+	@Test
+	void savedSubsumptionOfAnotherCodeSystemVersionIsNotUsed(final @TempDir Path folder) throws Exception {
+		final ValidationOptions options = ValidationOptions.defaults();
+		final Coding parent = new Coding(CS_URL, "152", null);
+		final Coding child = new Coding(CS_URL, "032", null);
+
+		final MatchboxEngine engineV1 = this.engineWithHierarchy("1.0.0", true);
+		engineV1.useTxCacheFolder(folder.toString());
+		assertEquals(Boolean.TRUE, engineV1.getContext().subsumes(options, parent, child));
+		engineV1.getContext().getTxCache().save();
+
+		final MatchboxEngine engineV2 = this.engineWithHierarchy("2.0.0", false);
+		engineV2.useTxCacheFolder(folder.toString());
+		assertEquals(Boolean.FALSE, engineV2.getContext().subsumes(options, parent, child));
+	}
+
+	private MatchboxEngine engineWithHierarchy(final String version, final boolean nested) throws Exception {
+		final CodeSystem cs = new CodeSystem();
+		cs.setId("issue721");
+		cs.setUrl(CS_URL);
+		cs.setVersion(version);
+		cs.setStatus(Enumerations.PublicationStatus.ACTIVE);
+		cs.setContent(Enumerations.CodeSystemContentMode.COMPLETE);
+		cs.setHierarchyMeaning(CodeSystem.CodeSystemHierarchyMeaning.ISA);
+		final CodeSystem.ConceptDefinitionComponent parent = cs.addConcept().setCode("152").setDisplay("Code 152");
+		if (nested) {
+			parent.addConcept().setCode("032").setDisplay("Code 032");
+		} else {
+			cs.addConcept().setCode("032").setDisplay("Code 032");
+		}
+		final MatchboxEngine engine = new MatchboxEngine(this.main);
+		engine.getContext().cacheResource(cs);
+		return engine;
 	}
 
 	private MatchboxEngine engineWithCodeSystem(final String version, final String... codes) throws Exception {

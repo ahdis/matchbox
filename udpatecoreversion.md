@@ -62,7 +62,7 @@ The following files have matchbox-specific patches (as of the 7.0.10 update, ver
 | `BaseWorkerContext.java` | Locale handling (preserve locale across engine copies) | #425 |
 | `BaseWorkerContext.java` | `copy()` copies the inner sets/maps of `oidCacheManual` and `validationCache` (`allResourcesById` is copied upstream since 7.0.2) | #608 |
 | `BaseWorkerContext.java` | `copy()` gives the copy its own memory only `TerminologyCache` instead of sharing the original's | #721 |
-| `BaseWorkerContext.java` | `codingForCacheKey()`, `codeableConceptForCacheKey()`: the validation cache key of a Coding without a version contains the version of the code system the context has | #721 |
+| `BaseWorkerContext.java` | `codingForCacheKey()`, `codeableConceptForCacheKey()`: the validation and subsumes cache keys of a Coding without a version contain the version of the code system the context has (expansions not yet) | #721 |
 | `BaseWorkerContext.java` | Duplicate resource handling (no exception for duplicates) | #227, #452 |
 | `BaseWorkerContext.java` | `registerOids()`, `getResourceVersion()` for lazy loaded proxies | #627 |
 | `BaseWorkerContext.java` | Remove the narrative of resources loaded from packages | #566 |
