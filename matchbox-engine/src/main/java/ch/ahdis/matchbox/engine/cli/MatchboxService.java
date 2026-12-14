@@ -55,6 +55,7 @@ import ch.ahdis.matchbox.engine.CdaMappingEngine;
 import ch.ahdis.matchbox.engine.MatchboxEngine;
 import ch.ahdis.matchbox.engine.ValidationPolicyAdvisor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A executable class 
@@ -378,7 +379,7 @@ public class MatchboxService {
     return (MatchboxEngine) sessionCache.fetchSessionValidatorEngine(initializeValidator(validationContext, definitions, tt, null));
   }
 
-  public String initializeValidator(ValidationContext validationContext, String definitions, TimeTracker tt, String sessionId) throws Exception {
+  public String initializeValidator(ValidationContext validationContext, String definitions, TimeTracker tt, @Nullable String sessionId) throws Exception {
     tt.milestone();
 
 	 // getSessionIds() does the same thing as sessionCache.removeExpiredSessions() (protected access)
@@ -464,7 +465,7 @@ public class MatchboxService {
     return determineVersion(validationContext, null);
   }
 
-  public String determineVersion(ValidationContext validationContext, String sessionId) throws Exception {
+  public String determineVersion(ValidationContext validationContext, @Nullable String sessionId) throws Exception {
     if (validationContext.getMode() != EngineMode.VALIDATION) {
       return "current";
     }

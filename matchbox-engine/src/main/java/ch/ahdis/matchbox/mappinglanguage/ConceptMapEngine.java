@@ -40,6 +40,7 @@ import org.hl7.fhir.model.core.ConceptMap.SourceElementComponent;
 import org.hl7.fhir.model.core.ConceptMap.TargetElementComponent;
 import org.hl7.fhir.model.core.Enumerations.ConceptMapRelationship;
 import org.hl7.fhir.utilities.CanonicalPair;
+import org.jspecify.annotations.Nullable;
 
 public class ConceptMapEngine {
 
@@ -49,7 +50,7 @@ public class ConceptMapEngine {
     this.context = context;
   }
 
-  public Coding translate(Coding source, String url) throws FHIRException {
+  public @Nullable Coding translate(Coding source, String url) throws FHIRException {
     ConceptMap cm = context.fetchResource(ConceptMap.class, url);
     if (cm == null)
       throw new FHIRException("Unable to find ConceptMap '"+url+"'");
@@ -59,13 +60,13 @@ public class ConceptMapEngine {
       return translateByJustCode(cm, source.getCode());
   }
 
-  private Coding translateByJustCode(ConceptMap cm, String code) throws FHIRException {
+  private @Nullable Coding translateByJustCode(ConceptMap cm, String code) throws FHIRException {
     SourceElementComponent ct = null;
     ConceptMapGroupComponent cg = null;
     for (ConceptMapGroupComponent g : cm.getGroupList()) {
       for (SourceElementComponent e : g.getElementList()) {
         if (code.equals(e.getCode())) {
-          if (e != null)
+          if (ct != null)
             throw new FHIRException("Unable to process translate "+code+" because multiple candidate matches were found in concept map "+cm.getUrl());
           ct = e;
           cg = g;
@@ -88,7 +89,7 @@ public class ConceptMapEngine {
     return new Coding().setSystem(cp.getUrl()).setVersion(cp.getVersion()).setCode(tt.getCode()).setDisplay(tt.getDisplay());      
   }
 
-  private boolean isOkRelationship(ConceptMapRelationship relationship) {
+  private boolean isOkRelationship(@Nullable ConceptMapRelationship relationship) {
     return relationship != null && relationship != ConceptMapRelationship.NOTRELATEDTO;
   }
 

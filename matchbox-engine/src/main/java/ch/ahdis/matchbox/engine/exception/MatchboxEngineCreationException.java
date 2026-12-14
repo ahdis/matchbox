@@ -1,5 +1,7 @@
 package ch.ahdis.matchbox.engine.exception;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Exception thrown when the Matchbox engine cannot be created.
  *
@@ -14,7 +16,7 @@ public class MatchboxEngineCreationException extends RuntimeException {
 	 * @param message the detail message. The detail message is saved for later retrieval by the {@link #getMessage()}
 	 *                method.
 	 */
-	public MatchboxEngineCreationException(final String message) {
+	public MatchboxEngineCreationException(final @Nullable String message) {
 		super(message);
 	}
 
@@ -27,7 +29,7 @@ public class MatchboxEngineCreationException extends RuntimeException {
 	 *                value is permitted, and indicates that the cause is nonexistent or unknown.)
 	 * @since 1.4
 	 */
-	public MatchboxEngineCreationException(final String message, final Throwable cause) {
+	public MatchboxEngineCreationException(final @Nullable String message, final @Nullable Throwable cause) {
 		super(message, cause);
 	}
 
@@ -41,7 +43,7 @@ public class MatchboxEngineCreationException extends RuntimeException {
 	 *              is permitted, and indicates that the cause is nonexistent or unknown.)
 	 * @since 1.4
 	 */
-	public MatchboxEngineCreationException(final Throwable cause) {
+	public MatchboxEngineCreationException(final @Nullable Throwable cause) {
 		super(cause);
 	}
 }

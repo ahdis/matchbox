@@ -67,7 +67,7 @@ import org.hl7.fhir.model.core.StructureDefinition;
 import org.hl7.fhir.model.fml.StructureMap;
 import org.springframework.beans.factory.annotation.Value;
 
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * StructureMapTransformProvider
@@ -89,7 +89,7 @@ public class StructureMapTransformProvider extends StructureMapResourceProvider 
 	@Override
 	public MethodOutcome create(final HttpServletRequest theRequest,
 										 @ResourceParam final IBaseResource theResource,
-										 @ConditionalUrlParam final String theConditional,
+										 @ConditionalUrlParam final @Nullable String theConditional,
 										 final RequestDetails theRequestDetails) {
 		this.createNarrative(theResource);
 		return super.create(theRequest, theResource, theConditional, theRequestDetails);
@@ -99,7 +99,7 @@ public class StructureMapTransformProvider extends StructureMapResourceProvider 
 	public MethodOutcome update(final HttpServletRequest theRequest,
 										 final IDomainResource theResource,
 										 final IIdType theId,
-										 final String theConditional,
+										 final @Nullable String theConditional,
 										 final RequestDetails theRequestDetails) {
 		this.createNarrative(theResource);
 		return super.update(theRequest, theResource, theId, theConditional, theRequestDetails);
@@ -242,7 +242,7 @@ public class StructureMapTransformProvider extends StructureMapResourceProvider 
 
 			final var resultParameters = new Parameters();
 			var debugParameter = theServletRequest.getParameter("debug");
-			Parameters.ParametersParameterComponent traceToParameter = null;
+			Parameters.@Nullable ParametersParameterComponent traceToParameter = null;
 			if ("true".equalsIgnoreCase(debugParameter)) {
 				traceToParameter = resultParameters.addParameter();
 				traceToParameter.setName("trace");
@@ -296,9 +296,9 @@ public class StructureMapTransformProvider extends StructureMapResourceProvider 
 	@Operation(name = "$convert", type = org.hl7.fhir.r5.model.StructureMap.class, idempotent = true, returnParameters = {
 		@OperationParam(name = "output", type = IBase.class, min = 1, max = 1)})
 	public IBaseResource convert(@OperationParam(name = "input", min = 1, max = 1) final IBaseResource content,
-										  @OperationParam(name = "ig", min = 0, max = 1) final String ig,
-										  @OperationParam(name = "from", min = 0, max = 1) final String from,
-										  @OperationParam(name = "to", min = 0, max = 1) final String to,
+										  @OperationParam(name = "ig", min = 0, max = 1) final @Nullable String ig,
+										  @OperationParam(name = "from", min = 0, max = 1) final @Nullable String from,
+										  @OperationParam(name = "to", min = 0, max = 1) final @Nullable String to,
 										  final HttpServletRequest theRequest) {
 		// HAPI has already converted the textual map to a StructureMap resource if the Content-Type was right
 		// (text/fhir-mapping)

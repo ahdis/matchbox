@@ -33,10 +33,11 @@ import org.hl7.fhir.model.core.StringType;
 import org.hl7.fhir.model.core.StructureDefinition;
 import org.hl7.fhir.services.fml.ITransformerServices;
 import org.hl7.fhir.utilities.Utilities;
+import org.jspecify.annotations.Nullable;
 
 public class TransformSupportServices implements ITransformerServices {
 
-  private Parameters.ParametersParameterComponent traceToParameter;
+  private Parameters.@Nullable ParametersParameterComponent traceToParameter;
 
   private List<Base> outputs;
   private IWorkerContext context;
@@ -50,7 +51,7 @@ public class TransformSupportServices implements ITransformerServices {
 
   // matchbox patch https://github.com/ahdis/matchbox/issues/264
   @Override
-  public Base createType(Object appInfo, String name, ProfileUtilities profileUtilities) throws FHIRException {
+  public Base createType(@Nullable Object appInfo, String name, ProfileUtilities profileUtilities) throws FHIRException {
     StructureDefinition sd = context.fetchResource(StructureDefinition.class, name, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
     if (sd == null) {
       if (Utilities.existsInList(name, "http://hl7.org/fhirpath/System.String")) {
@@ -63,25 +64,25 @@ public class TransformSupportServices implements ITransformerServices {
     return Manager.build(context, sd, profileUtilities);
   }
 
-  public void setTraceToParameter(Parameters.ParametersParameterComponent traceToParameter) {
+  public void setTraceToParameter(Parameters.@Nullable ParametersParameterComponent traceToParameter) {
     this.traceToParameter = traceToParameter;
   }
 
   @Override
-  public Base createResource(Object appInfo, Base res, boolean atRootofTransform) {
+  public Base createResource(@Nullable Object appInfo, Base res, boolean atRootofTransform) {
     if (atRootofTransform)
       outputs.add(res);
     return res;
   }
 
   @Override
-  public Coding translate(Object appInfo, Coding source, String conceptMapUrl) throws FHIRException {
+  public @Nullable Coding translate(@Nullable Object appInfo, Coding source, String conceptMapUrl) throws FHIRException {
     ConceptMapEngine cme = new ConceptMapEngine(context);
     return cme.translate(source, conceptMapUrl);
   }
 
   @Override
-  public Base resolveReference(Object appContext, String url) throws FHIRException {	
+  public @Nullable Base resolveReference(@Nullable Object appContext, String url) throws FHIRException {	
    	org.hl7.fhir.model.core.Resource resource = context.fetchResource(org.hl7.fhir.model.core.Resource.class, url, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
    	return resource;
 //    if (resource != null) {
@@ -96,7 +97,7 @@ public class TransformSupportServices implements ITransformerServices {
   }
 
   @Override
-  public List<Base> performSearch(Object appContext, String url) throws FHIRException {
+  public List<Base> performSearch(@Nullable Object appContext, String url) throws FHIRException {
     throw new FHIRException("performSearch is not supported yet");
   }
 

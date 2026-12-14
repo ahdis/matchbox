@@ -12,6 +12,7 @@ import org.hl7.fhir.services.validation.IValidationPolicyAdvisor;
 import org.hl7.fhir.services.validation.constants.ReferenceValidationPolicy;
 import org.hl7.fhir.validation.instance.advisor.BasePolicyAdvisorForFullValidation;
 import org.hl7.fhir.validation.instance.InstanceValidator;
+import org.jspecify.annotations.Nullable;
 
 public class ValidationPolicyAdvisor extends BasePolicyAdvisorForFullValidation {
 
@@ -20,13 +21,13 @@ public class ValidationPolicyAdvisor extends BasePolicyAdvisorForFullValidation 
     // This is a map of messageId to a set of regex paths that should be ignored
     private final Map<String, Set<String>> messagesToIgnore = new HashMap<>();
 
-    public ValidationPolicyAdvisor(ReferenceValidationPolicy refpol, Set<String> referencesTo) {
+    public ValidationPolicyAdvisor(ReferenceValidationPolicy refpol, @Nullable Set<String> referencesTo) {
         super(refpol, referencesTo);
     }
 
     @Override
-    public ReferenceValidationPolicy policyForReference(IResourceValidator validator, Object appContext, String path,
-																		  String url, IValidationPolicyAdvisor.ReferenceDestinationType destinationType) {
+    public ReferenceValidationPolicy policyForReference(IResourceValidator validator, @Nullable Object appContext, @Nullable String path,
+																		  @Nullable String url, IValidationPolicyAdvisor.ReferenceDestinationType destinationType) {
         if (url!=null && (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("urn:"))) {
             if (validator instanceof InstanceValidator && ((InstanceValidator)validator).isAllowExamples() && (url.contains("example.org") || url.contains("acme.com") || url.contains("acme.org"))) {
                 return ReferenceValidationPolicy.IGNORE;
@@ -44,7 +45,7 @@ public class ValidationPolicyAdvisor extends BasePolicyAdvisorForFullValidation 
     }
 
     @Override
-    public boolean isSuppressMessageId(String path, String messageId, Object... theMessageArguments) {
+    public boolean isSuppressMessageId(String path, String messageId, @Nullable Object... theMessageArguments) {
         log.debug("Checking suppression for path: {} messageId: {}", path, messageId);
         Set<String> pathsToCheck = messagesToIgnore.get(messageId);
         if (pathsToCheck != null && !pathsToCheck.isEmpty()) {

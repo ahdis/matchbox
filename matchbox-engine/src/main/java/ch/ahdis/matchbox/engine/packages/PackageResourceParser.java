@@ -12,6 +12,7 @@ import org.hl7.fhir.model.core.Resource;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Parses a resource of a package, i.e. a JSON file of the package index, into an R5 resource.
@@ -40,7 +41,7 @@ public final class PackageResourceParser {
 	 * @param fhirVersion the FHIR version of the package, e.g. 4.0.1
 	 * @param content     the JSON file content
 	 */
-	public static Resource parseJson(final String fhirVersion, final byte[] content) throws IOException, FHIRException {
+	public static Resource parseJson(final @Nullable String fhirVersion, final byte[] content) throws IOException, FHIRException {
 		if (fhirVersion == null) {
 			throw new FHIRException("Unknown FHIR version of the package");
 		}

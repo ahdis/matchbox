@@ -47,6 +47,7 @@ import org.hl7.fhir.services.fml.StructureMapTools;
 import org.hl7.fhir.services.fml.TransformContext;
 
 import ch.ahdis.matchbox.engine.MatchboxEngine;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Class to overwrite translation method to fix certain problems with CDA2FHIR
@@ -83,8 +84,8 @@ public class MatchboxStructureMapUtilities extends StructureMapTools {
 	}
 
 	@Override
-	public Base translate(TransformContext context, StructureMap map, Base source, String conceptMapUrl,
-			String fieldToReturn) throws FHIRException {
+	public @Nullable Base translate(TransformContext context, StructureMap map, Base source, String conceptMapUrl,
+			@Nullable String fieldToReturn) throws FHIRException {
 		Coding src = new Coding();
 		if (source.isPrimitive()) {
 			src.setCode(source.primitiveValue());

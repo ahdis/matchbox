@@ -10,6 +10,7 @@ import org.hl7.fhir.model.core.ElementDefinition;
 import org.hl7.fhir.model.core.StructureDefinition;
 import org.hl7.fhir.model.core.ValueSet;
 import org.hl7.fhir.utilities.UserDataNames;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Pins the canonical references of the resources of a core package to the versions of the referenced resources, like
@@ -87,7 +88,7 @@ public class MetadataCoreVersionPinner {
 		}
 	}
 
-	private void pin(final CanonicalType ct,
+	private void pin(final @Nullable CanonicalType ct,
 						  final Class<? extends CanonicalResource> type,
 						  final boolean skipTerminologyHl7Org) {
 		if (ct == null || !ct.hasValue() || ct.getValue().contains("|")

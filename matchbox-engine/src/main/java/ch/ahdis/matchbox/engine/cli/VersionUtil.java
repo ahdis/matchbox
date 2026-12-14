@@ -39,6 +39,7 @@ import java.lang.management.MemoryMXBean;
 import java.util.Properties;
 
 import org.hl7.fhir.utilities.Utilities;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Used internally by matchbox to log the version of the HAPI FHIR framework
@@ -47,23 +48,23 @@ import org.hl7.fhir.utilities.Utilities;
 public class VersionUtil {
 
   private static final org.slf4j.Logger ourLog = org.slf4j.LoggerFactory.getLogger(ch.ahdis.matchbox.engine.cli.VersionUtil.class);
-  private static String ourVersion;
-  private static String ourBuildNumber;
-  private static String ourBuildTime;
+  private static @Nullable String ourVersion;
+  private static @Nullable String ourBuildNumber;
+  private static @Nullable String ourBuildTime;
 
   static {
     initialize();
   }
 
-  public static String getBuildNumber() {
+  public static @Nullable String getBuildNumber() {
     return ourBuildNumber;
   }
 
-  public static String getBuildTime() {
+  public static @Nullable String getBuildTime() {
     return ourBuildTime;
   }
 
-  public static String getVersion() {
+  public static @Nullable String getVersion() {
     return ourVersion;
   }
   

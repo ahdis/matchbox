@@ -35,8 +35,7 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 import org.fhir.ucum.UcumEssenceService;
 import org.hl7.fhir.convertors.factory.VersionConvertorFactory_40_N;
 import org.hl7.fhir.convertors.factory.VersionConvertorFactory_43_N;
@@ -136,7 +135,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * with {@code https://tx.fhir.org}, the matchbox configurations use {@code http://tx.fhir.org}, which got no
 	 * ecosystem anymore.
 	 */
-	public static String getTxEcosystem(final String txServer, final boolean useEcosystem) {
+	public static @Nullable String getTxEcosystem(final @Nullable String txServer, final boolean useEcosystem) {
 		if (!useEcosystem || txServer == null) {
 			return null;
 		}
@@ -214,7 +213,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 *
 	 * @param other the engine to copy
 	 */
-	public MatchboxEngine(final @Nonnull ValidationEngine other) throws FHIRException, IOException {
+	public MatchboxEngine(final ValidationEngine other) throws FHIRException, IOException {
 		super(other);
 		if (other instanceof MatchboxEngine) {
 				MatchboxEngine otherMatchboxEngine = (MatchboxEngine) other;
@@ -244,7 +243,7 @@ public class MatchboxEngine extends ValidationEngine {
 		/**
 		 * The terminology server to use. {@code null} means no server will be used.
 		 */
-		private String txServer = null;
+		private @Nullable String txServer = null;
 
 		/**
 		 * The filesystem package cache mode.
@@ -254,7 +253,7 @@ public class MatchboxEngine extends ValidationEngine {
 		/**
 		 * The filesystem package cache path if FilesystemPackageCacheMode.CUSTOM, or {@code null}.
 		 */
-		private String packageCachePath = null;
+		private @Nullable String packageCachePath = null;
 
 		/**
 		 * The FHIR version to use.
@@ -273,7 +272,7 @@ public class MatchboxEngine extends ValidationEngine {
 		 *
 		 * @param txServer The URL of the terminology server or {@code null}.
 		 */
-		public void setTxServer(final String txServer) {
+		public void setTxServer(final @Nullable String txServer) {
 			this.txServer = txServer;
 		}
 
@@ -503,7 +502,6 @@ public class MatchboxEngine extends ValidationEngine {
 			}
 		}
 
-		@Nonnull
 		private InputStream getNpmPackageStream(final String packageName) {
 			log.info("loaded "+packageName+" from classpath");
 			return Objects.requireNonNull(getClass().getResourceAsStream("/%s.tgz".formatted(packageName)));
@@ -525,7 +523,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * The core loader of the resources of a package of a FHIR version, without parsing their narrative, which the
 	 * worker context doesn't need (#614).
 	 */
-	private static BaseLoaderRN loaderForVersion(final String fhirVersion) {
+	private static @Nullable BaseLoaderRN loaderForVersion(final @Nullable String fhirVersion) {
 		final BaseLoaderRN loader = ValidatorUtils.loaderForVersion(org.hl7.fhir.model.ModelContext.fullCoreContext(), fhirVersion);
 		if (loader != null) {
 			loader.setSkipNarrative(true);
@@ -596,7 +594,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException FHIR Exception
 	 * @throws IOException   IO Exception
 	 */
-	public Resource transformToFhir(String input, boolean inputJson, String mapUri, Parameters.ParametersParameterComponent traceToParameter) throws FHIRException, IOException {
+	public Resource transformToFhir(String input, boolean inputJson, String mapUri, Parameters.@Nullable ParametersParameterComponent traceToParameter) throws FHIRException, IOException {
 		String transformedXml = transform(input, inputJson, mapUri, false, traceToParameter);
 		return new org.hl7.fhir.r4.formats.XmlParser().parse(transformedXml);
 	}
@@ -613,7 +611,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException FHIR Exception
 	 * @throws IOException   IO Exception
 	 */
-	public String transform(String input, boolean inputJson, String mapUri, boolean outputJson)
+	public @Nullable String transform(String input, boolean inputJson, String mapUri, boolean outputJson)
 			throws FHIRException, IOException {
 		return transform(input, inputJson, mapUri, outputJson, null);
 	}
@@ -631,24 +629,28 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException FHIR Exception
 	 * @throws IOException   IO Exception
 	 */
-	public String transform(String input, boolean inputJson, String mapUri, boolean outputJson, Parameters.ParametersParameterComponent traceToParameter)
+	public @Nullable String transform(String input, boolean inputJson, String mapUri, boolean outputJson, Parameters.@Nullable ParametersParameterComponent traceToParameter)
 			throws FHIRException, IOException {
-		log.info("Start transform: " + mapUri);
+		log.debug("Start transform: {}", mapUri);
 
 		SimpleWorkerContext context = this.getContext();
 		StructureMap map = context.fetchResource(StructureMap.class, mapUri, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
-		if (map==null) {
-			log.error("map not found" + map);
-			return null;
+		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
+		// noinspection ConstantValue
+		if (map == null) {
+			throw new Error("Unable to find StructureMap " + mapUri);
 		}
 
 		String fhirVersionTarget = getFhirVersion(getCanonicalFromStructureMap(map, StructureMap.StructureMapModelModeVS.TARGET));
 		if (fhirVersionTarget !=null && (fhirVersionTarget.startsWith("4.0") || fhirVersionTarget.startsWith("4.3") || fhirVersionTarget.startsWith("5.0"))  && !fhirVersionTarget.equals(this.getVersion().substring(0, 3))) {
-			log.info("Loading additional FHIR version for Target into context " + fhirVersionTarget);
+			log.debug("Loading additional FHIR version for Target into context {}", fhirVersionTarget);
 			context = getContextForFhirVersion(fhirVersionTarget);
+			if (context == null) {
+				throw new Error("Unable to load context for FHIR version " + fhirVersionTarget);
+			}
 		}
 
-		Element transformed = transform(ByteProvider.forBytes(input.getBytes("UTF-8")), (inputJson ? FhirFormat.JSON : FhirFormat.XML),
+		Element transformed = transform(ByteProvider.forBytes(input.getBytes(StandardCharsets.UTF_8)), (inputJson ? FhirFormat.JSON : FhirFormat.XML),
 												  mapUri, context, traceToParameter);
 		ByteArrayOutputStream boas = new ByteArrayOutputStream();
 		if (outputJson)
@@ -659,9 +661,9 @@ public class MatchboxEngine extends ValidationEngine {
 			new org.hl7.fhir.services.elementmodel.XmlParser(context).compose(transformed, boas,
 					OutputStyle.PRETTY,
 					null);
-		String result = new String(boas.toByteArray());
+		String result = boas.toString();
 		boas.close();
-		log.info("Transform finished: " + mapUri);
+		log.debug("Transform finished: {}", mapUri);
 		return result;
 	}
 
@@ -672,25 +674,40 @@ public class MatchboxEngine extends ValidationEngine {
 	public org.hl7.fhir.services.elementmodel.Element transform(final ByteProvider source,
 																			final FhirFormat cntType,
 																			final String mapUri,
-																			final SimpleWorkerContext targetContext,
-																			Parameters.ParametersParameterComponent traceToParameter)
+																			final @Nullable SimpleWorkerContext targetContext,
+																			Parameters.@Nullable ParametersParameterComponent traceToParameter)
 			throws FHIRException, IOException {
 		SimpleWorkerContext context = this.getContext();
+		assert context != null;
 
 		// usual case is that source and target are in the same FHIR version as in the context, however it could be that either source or target are in a different FHIR version
 		// if this is the case we do lazy loading of the additional FHIR version into the context
 
 		StructureMap map = context.fetchResource(StructureMap.class, mapUri, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
+		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
+		// noinspection ConstantValue
+		if (map == null) {
+			throw new Error("Unable to find StructureMap " + mapUri);
+		}
 		String canonicalSource = getCanonicalFromStructureMap(map, StructureMap.StructureMapModelModeVS.SOURCE);
 
 		String fhirVersionSource = getFhirVersion(canonicalSource);
 		if (fhirVersionSource !=null &&  (fhirVersionSource.startsWith("4.0") || fhirVersionSource.startsWith("4.3") || fhirVersionSource.startsWith("5.0")) && !fhirVersionSource.equals(this.getVersion().substring(0,3))) {
 			log.info("Loading additional FHIR version for Source into context " + fhirVersionSource);
 			context = getContextForFhirVersion(fhirVersionSource);
+			if (context == null) {
+				throw new Error("Unable to load context for FHIR version " + fhirVersionSource);
+			}
 		}
 
 		org.hl7.fhir.services.elementmodel.ParserBase parser = Manager.makeParser(context, cntType);
-		StructureDefinition sd = context.fetchResource(StructureDefinition.class, canonicalSource, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
+		StructureDefinition sd = context.fetchResource(StructureDefinition.class, canonicalSource,
+																		org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
+		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
+		// noinspection ConstantValue
+		if (sd == null) {
+			throw new Error("Unable to find source StructureDefinition " + canonicalSource);
+		}
 		if (sd.getKind() == StructureDefinitionKind.LOGICAL) {
 			parser.setLogical(sd);
 		}
@@ -702,7 +719,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * Adapted transform operation from Validation Engine to use patched
 	 * MatchboxStructureMapUtilities
 	 */
-	public SimpleWorkerContext getContextForFhirVersion(String fhirVersion)
+	public @Nullable SimpleWorkerContext getContextForFhirVersion(String fhirVersion)
 			throws FHIRException, IOException {
 		SimpleWorkerContext contextForFhirVersion = null;
 		if (fhirVersion.startsWith("4.0")) {
@@ -761,7 +778,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException
 	 * @throws IOException
 	 */
-	public org.hl7.fhir.services.elementmodel.Element transform(org.hl7.fhir.services.elementmodel.Element src,  String mapUri, SimpleWorkerContext targetContext, Parameters.ParametersParameterComponent traceToParameter)
+	public org.hl7.fhir.services.elementmodel.Element transform(org.hl7.fhir.services.elementmodel.Element src,  String mapUri, @Nullable SimpleWorkerContext targetContext, Parameters.@Nullable ParametersParameterComponent traceToParameter)
 			throws FHIRException, IOException {
 		SimpleWorkerContext context = this.getContext();
 		List<Base> outputs = new ArrayList<>();
@@ -791,7 +808,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param url
 	 * @return
 	 */
-	private String getFhirVersion(String url) {
+	private @Nullable String getFhirVersion(@Nullable String url) {
 		return VersionUtilities.getMajMin(url);
 	}
 
@@ -802,7 +819,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param mode
 	 * @return
 	 */
-	private String getCanonicalFromStructureMap(StructureMap map, StructureMap.StructureMapModelModeVS mode) {
+	private @Nullable String getCanonicalFromStructureMap(StructureMap map, StructureMap.StructureMapModelModeVS mode) {
 		String targetTypeUrl = null;
 		for (StructureMap.StructureMapStructureComponent component : map.getStructureList()) {
 			if (component.getMode() == mode) {
@@ -814,7 +831,7 @@ public class MatchboxEngine extends ValidationEngine {
 		return targetTypeUrl;
 	}
 
-	private org.hl7.fhir.services.elementmodel.Element getTargetResourceFromStructureMap(StructureMap map, SimpleWorkerContext targetContext) {
+	private org.hl7.fhir.services.elementmodel.Element getTargetResourceFromStructureMap(StructureMap map, @Nullable SimpleWorkerContext targetContext) {
 		String targetTypeUrl = null;
 		SimpleWorkerContext context = (targetContext!=null ? targetContext : this.getContext());
 		for (StructureMap.StructureMapStructureComponent component : map.getStructureList()) {
@@ -935,8 +952,8 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws IOException       IO Exception
 	 * @throws EOperationOutcome Exception OperationOutcome
 	 */
-	public OperationOutcome validate(final @Nonnull InputStream stream,
-												final @Nonnull FhirFormat format,
+	public OperationOutcome validate(final InputStream stream,
+												final FhirFormat format,
 												final @Nullable String profileUrl)
 			throws FHIRException, IOException, EOperationOutcome {
 		return this.messagesToOutcome(this.validate(format, stream, profileUrl), this.getContext());
@@ -952,7 +969,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws IOException       IO Exception
 	 * @throws EOperationOutcome Exception OperationOutcome
 	 */
-	public OperationOutcome validate(final @Nonnull Resource resource, final @Nullable String profileUrl)
+	public OperationOutcome validate(final Resource resource, final @Nullable String profileUrl)
 			throws FHIRException, IOException, EOperationOutcome {
 		final var result = new org.hl7.fhir.r4.formats.JsonParser().composeBytes(resource);
 		return this.validate(new ByteArrayInputStream(result), FhirFormat.JSON, profileUrl);
@@ -969,8 +986,8 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws IOException       IO Exception
 	 * @throws EOperationOutcome Exception OperationOutcome
 	 */
-	public List<ValidationMessage> validate(final @Nonnull FhirFormat format,
-														 final @Nonnull InputStream stream,
+	public List<ValidationMessage> validate(final FhirFormat format,
+														 final InputStream stream,
 														 final @Nullable String profileUrl)
 			throws FHIRException, IOException, EOperationOutcome {
 		StructureDefinition sd = null;
@@ -997,7 +1014,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param profile
 	 * @return
 	 */
-	public StructureDefinition getStructureDefinitionR6(final String profile) {
+	public @Nullable StructureDefinition getStructureDefinitionR6(final String profile) {
 		return this.getContext().fetchResource(StructureDefinition.class, profile, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
 	}
 
@@ -1008,7 +1025,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param profile
 	 * @return
 	 */
-	public org.hl7.fhir.r5.model.StructureDefinition getStructureDefinitionR5(final String profile) {
+	public org.hl7.fhir.r5.model.@Nullable StructureDefinition getStructureDefinitionR5(final String profile) {
 		final StructureDefinition sd = getStructureDefinitionR6(profile);
 		return sd == null ? null : (org.hl7.fhir.r5.model.StructureDefinition) R6Model.toR5(sd);
 	}
@@ -1020,7 +1037,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param fhirVersion
 	 * @return
 	 */
-	public IBaseResource getCanonicalResource(String canonical, String fhirVersion) {
+	public @Nullable IBaseResource getCanonicalResource(String canonical, String fhirVersion) {
 		org.hl7.fhir.model.core.Resource fetched = this.getContext().fetchResource(null, canonical, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
 		// allResourcesById is not package aware (???) so we need to fetch it again
 		if (fetched!=null) {
@@ -1071,7 +1088,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param id   resource id
 	 * @return
 	 */
-	public IBaseResource getCanonicalResourceById(final String type, final @Nonnull String id) {
+	public @Nullable IBaseResource getCanonicalResourceById(final String type, final String id) {
 		org.hl7.fhir.model.core.Resource fetched = this.getContext().fetchResourceById(type, id);
 		if (fetched != null) {
 			if ("5.0.0".equals(this.getVersion())) {
@@ -1143,7 +1160,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException FHIR Exception
 	 * @throws IOException   IO Exception
 	 */
-	public org.hl7.fhir.r4.model.StructureDefinition createSnapshot(org.hl7.fhir.r4.model.StructureDefinition sd)
+	public org.hl7.fhir.r4.model.@Nullable StructureDefinition createSnapshot(org.hl7.fhir.r4.model.StructureDefinition sd)
 			throws FHIRException, IOException {
 		final StructureDefinition snapshot = createSnapshot((StructureDefinition) VersionConvertorFactory_40_N.convertResource(sd));
 		if (snapshot == null) {
@@ -1162,7 +1179,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException FHIR Exception
 	 * @throws IOException   IO Exception
 	 */
-	public StructureDefinition createSnapshot(StructureDefinition sd)
+	public @Nullable StructureDefinition createSnapshot(StructureDefinition sd)
 			throws FHIRException, IOException {
 		try {
 			new ContextUtilities(this.getContext()).generateSnapshot(sd);
@@ -1183,7 +1200,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException FHIR Exception
 	 * @throws IOException   IO Exception
 	 */
-	public org.hl7.fhir.r5.model.StructureDefinition createSnapshot(org.hl7.fhir.r5.model.StructureDefinition sd)
+	public org.hl7.fhir.r5.model.@Nullable StructureDefinition createSnapshot(org.hl7.fhir.r5.model.StructureDefinition sd)
 			throws FHIRException, IOException {
 		final StructureDefinition snapshot = createSnapshot((StructureDefinition) R6Model.fromR5(sd));
 		if (snapshot == null) {
@@ -1201,9 +1218,9 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException FHIR Exception
 	 * @throws IOException   IO Exception
 	 */
-	public String evaluateFhirPath(final @Nonnull String input,
+	public String evaluateFhirPath(final String input,
 											 final boolean inputJson,
-											 final @Nonnull String expression)
+											 final String expression)
 			throws FHIRException, IOException {
 		FHIRPathEngine fpe = this.getValidator(null).getFHIRPathEngine();
 		Element e = Manager.parseSingle(this.getContext(), new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
@@ -1214,7 +1231,7 @@ public class MatchboxEngine extends ValidationEngine {
 	}
 
 
-	public String convert(final @Nonnull String input, final boolean inputJson ) throws FHIRException, IOException {
+	public String convert(final String input, final boolean inputJson ) throws FHIRException, IOException {
 	    Element e = Manager.parseSingle(this.getContext(), new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
 	            (inputJson ? FhirFormat.JSON : FhirFormat.XML));
 	    ByteArrayOutputStream bs = new ByteArrayOutputStream();
@@ -1232,7 +1249,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 *
 	 * @param inputStream The NPM package input stream. It will be closed.
 	 */
-	public void loadPackage(final @Nonnull InputStream inputStream) throws IOException {
+	public void loadPackage(final InputStream inputStream) throws IOException {
 		final NpmPackage npmPackage = NpmPackage.fromPackage(Objects.requireNonNull(inputStream));
 
 		// Remove the dependencies to disable recursive loading
@@ -1242,6 +1259,9 @@ public class MatchboxEngine extends ValidationEngine {
 		}
 		// Like IgLoader.loadPackage(npmPackage, true), but the terminology resources are loaded lazily
 		final IContextResourceLoaderN loader = loaderForVersion(npmPackage.fhirVersion());
+		if (loader == null) {
+			throw new FHIRException("Unable to initiate the context loader because the FHIR version is unknown: " + npmPackage.fhirVersion());
+		}
 		this.getContext().loadFromPackage(npmPackage, LazyTerminologyLoader.withoutLazyLoadedTypes(loader));
 		LazyTerminologyLoader.registerProxies(this.getContext(), npmPackage, new PackageInformation(npmPackage, false),
 														  loader, null);
@@ -1253,7 +1273,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param messages The original list of validation messages.
 	 * @return A copy of the message list, without issues that have to be filtered.
 	 */
-	public List<ValidationMessage> filterValidationMessages(final @Nonnull List<ValidationMessage> messages) {
+	public List<ValidationMessage> filterValidationMessages(final List<ValidationMessage> messages) {
 		final List<Pattern> ignoredPatterns = this.compileSuppressedWarnInfoPatterns();
 		return messages.stream()
 			.filter(message -> {
@@ -1273,7 +1293,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param htmlMessage The htmlMEssage to filter.
 	 * @return The filtered list of messages.
 	 */
-	public List<String> filterSlicingMessages(final String htmlMessage) {
+	public List<String> filterSlicingMessages(final @Nullable String htmlMessage) {
 		List<String> liElements = new ArrayList<>();
 		if (htmlMessage == null) {
 			return liElements;
@@ -1310,7 +1330,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param messageId The messageId to check.
 	 * @param regexPath The regexPath to check.
 	 */
-	public void addSuppressedError(final @Nonnull String messageId, final @Nonnull String regexPath) {
+	public void addSuppressedError(final String messageId, final String regexPath) {
 		final var advisor = getMatchboxValidationPolicyAdvisor();
 		if (advisor != null) {
 			advisor.addSuppressedError(messageId, regexPath);
@@ -1326,7 +1346,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 *
 	 * @param text The text to add.
 	 */
-	public void addSuppressedWarnInfo(final @Nonnull String text) {
+	public void addSuppressedWarnInfo(final String text) {
 		this.suppressedWarnInfoPatterns.add(Pattern.quote(Objects.requireNonNull(text)));
 	}
 
@@ -1335,7 +1355,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 *
 	 * @param pattern The Regex pattern to add.
 	 */
-	public void addSuppressedWarnInfoPattern(final @Nonnull String pattern) {
+	public void addSuppressedWarnInfoPattern(final String pattern) {
 		this.suppressedWarnInfoPatterns.add(Objects.requireNonNull(pattern));
 	}
 
@@ -1358,7 +1378,7 @@ public class MatchboxEngine extends ValidationEngine {
 	}
 
 	@Override
-	public InstanceValidator getValidator(final FhirFormat format) throws FHIRException, IOException {
+	public InstanceValidator getValidator(final @Nullable FhirFormat format) throws FHIRException, IOException {
 		final var validator = super.getValidator(format);
 		validator.setAnyExtensionsAllowed(this.isAnyExtensionsAllowed());
 		validator.getExtensionDomains().clear();
@@ -1390,8 +1410,7 @@ public class MatchboxEngine extends ValidationEngine {
 		return patterns;
 	}
 
-	@Nullable
-	public ValidationPolicyAdvisor getMatchboxValidationPolicyAdvisor() {
+	public @Nullable ValidationPolicyAdvisor getMatchboxValidationPolicyAdvisor() {
 		IValidationPolicyAdvisor advisor = getPolicyAdvisor();
 		while (advisor != null && !(advisor instanceof ValidationPolicyAdvisor)) {
 			advisor = advisor.getPolicyAdvisor();
@@ -1405,8 +1424,8 @@ public class MatchboxEngine extends ValidationEngine {
 	/**
 	 * Maps a list of {@link ValidationMessage} to an R4 {@link OperationOutcome}.
 	 */
-	protected OperationOutcome messagesToOutcome(final @Nonnull List<ValidationMessage> messages,
-																final @Nonnull SimpleWorkerContext context)
+	protected OperationOutcome messagesToOutcome(final List<ValidationMessage> messages,
+																final SimpleWorkerContext context)
 		throws IOException, FHIRException, EOperationOutcome {
 		final var op = new org.hl7.fhir.model.core.OperationOutcome();
 		messages.stream().map(vm -> OperationOutcomeUtilities.convertToIssue(vm, op))
@@ -1431,7 +1450,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @throws FHIRException
 	 * @throws IOException
 	 */
-	public void useTxCacheFolder(final @Nonnull String cacheDir) throws FileNotFoundException, FHIRException, IOException {
+	public void useTxCacheFolder(final String cacheDir) throws FileNotFoundException, FHIRException, IOException {
 		getContext().initTxCache(Objects.requireNonNull(cacheDir));
 		getContext().setCachingAllowed(true);
 	}
@@ -1451,7 +1470,7 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @deprecated use {@link #useTxCacheFolder(String)} or {@link #disableTxCache()}
 	 */
 	@Deprecated
-	public void initTxCache(String cacheDir) throws FileNotFoundException, FHIRException, IOException {
+	public void initTxCache(@Nullable String cacheDir) throws FileNotFoundException, FHIRException, IOException {
 		if (cacheDir != null) {
 			useTxCacheFolder(cacheDir);
 		} else {
