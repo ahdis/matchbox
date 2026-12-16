@@ -864,18 +864,19 @@ public class MatchboxEngine extends ValidationEngine {
 	 * A transform with the core {@code StructureMapTools}, as {@link ValidationEngine} runs it, with the limits of this
 	 * engine.
 	 */
-	private record CoreTransform(StructureMapTools scu, StructureMap map,
-										  org.hl7.fhir.services.elementmodel.Element target) {
+	private record CoreTransform(SimpleWorkerContext context, StructureMapTools scu, StructureMap map) {
+		/** Transforms the source into a new target. */
 		org.hl7.fhir.services.elementmodel.Element run(final org.hl7.fhir.services.elementmodel.Element src) {
-			this.scu.transform(null, src, this.map, this.target);
-			return this.target;
+			final org.hl7.fhir.services.elementmodel.Element target = Manager.build(this.context, this.scu.getTargetType(this.map));
+			this.scu.transform(null, src, this.map, target);
+			return target;
 		}
 	}
 
 	/**
 	 * The part that {@code ValidationEngine.transform(ByteProvider, FhirFormat, String)} and
 	 * {@code ValidationEngine.transformVersion} of org.hl7.fhir.core 7.0.10 share: the core {@code StructureMapTools}
-	 * (here with the limits of this engine), the map and the target.
+	 * (here with the limits of this engine) and the map.
 	 */
 	private CoreTransform prepareCoreTransform(final String mapUri) {
 		final SimpleWorkerContext context = this.getContext();
@@ -887,7 +888,7 @@ public class MatchboxEngine extends ValidationEngine {
 		if (map == null) {
 			throw new Error("Unable to find map " + mapUri + " (Known Maps = " + context.listMapUrls() + ")");
 		}
-		return new CoreTransform(scu, map, Manager.build(context, scu.getTargetType(map)));
+		return new CoreTransform(context, scu, map);
 	}
 
 	/**
