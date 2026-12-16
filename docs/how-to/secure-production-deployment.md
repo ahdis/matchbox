@@ -46,6 +46,11 @@ Matchbox 5 doesn't limit the size of the FHIR request bodies: its embedded Tomca
 instead, to the size of the largest resources you validate. The setting `server.undertow.max-http-post-size` of
 Matchbox 4 isn't used anymore.
 
+The FML transformations have their own limits, 1,000,000 rules and 60 seconds
+(`matchbox.fhir.context.transformMaxRules` and `transformMaxExecutionMillis`, see
+[Transform large resources](transform-with-fml.md#transform-large-resources)). Don't turn them off (`0`) on a server
+that accepts maps in requests.
+
 ## Put Matchbox behind a reverse proxy
 
 Matchbox serves plain HTTP. Put it behind a reverse proxy (nginx, Traefik, a Kubernetes ingress, …) that terminates

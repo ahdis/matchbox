@@ -100,6 +100,14 @@ StructureMap sm = engine.parseMap(getFileAsStringFromResources("/qr2patgender.ma
 engine.addCanonicalResource(sm);
 ```
 
+A transformation runs at most 1,000,000 rules and 60 seconds, and otherwise throws a `FHIRException`. Raise the limits
+for large inputs, `0` turns a limit off; a copy of the engine (`new MatchboxEngine(engine)`) keeps them:
+
+```java
+engine.setTransformMaxRules(5_000_000);
+engine.setTransformMaxExecutionMillis(300_000);
+```
+
 ## Transform CDA to FHIR
 
 Use the `CdaMappingEngine`, which is configured with the [CDA logical model](../reference/cda-logical-model.md), and load

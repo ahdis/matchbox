@@ -129,6 +129,26 @@ public class MatchboxEngine extends ValidationEngine {
 	public static final int DEFAULT_FETCH_CACHE_SIZE = ValidationEngine.DEFAULT_FETCH_CACHE_MAX_SIZE;
 
 	/**
+	 * The default number of rules a transform can run, the default of org.hl7.fhir.core ({@code StructureMapTools}).
+	 */
+	public static final long DEFAULT_TRANSFORM_MAX_RULES = 1_000_000;
+
+	/**
+	 * The default time a transform can take (ms), the default of org.hl7.fhir.core ({@code StructureMapTools}).
+	 */
+	public static final long DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS = org.hl7.fhir.utilities.ExecutionLimits.DEFAULT_MAX_MILLIS;
+
+	/**
+	 * The most rules a transform can run, 0 or less for no limit (#731).
+	 */
+	private long transformMaxRules = DEFAULT_TRANSFORM_MAX_RULES;
+
+	/**
+	 * The longest a transform can take (ms), including the FHIRPath it runs, 0 or less for no limit (#731).
+	 */
+	private long transformMaxExecutionMillis = DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS;
+
+	/**
 	 * The terminology ecosystem (tx-reg) to use with a terminology server, which routes the requests for a code system
 	 * to the server that knows it (e.g. the Swiss SNOMED CT edition to tx.fhir.ch): the HL7 ecosystem for tx.fhir.org,
 	 * none for other servers or if {@code useEcosystem} is false. Since FHIR Core 7.0.4 the ecosystem is only used
@@ -219,6 +239,8 @@ public class MatchboxEngine extends ValidationEngine {
 				MatchboxEngine otherMatchboxEngine = (MatchboxEngine) other;
 				this.sessionCache = otherMatchboxEngine.sessionCache;
 				this.suppressedWarnInfoPatterns = new HashSet<>(otherMatchboxEngine.suppressedWarnInfoPatterns);
+				this.transformMaxRules = otherMatchboxEngine.transformMaxRules;
+				this.transformMaxExecutionMillis = otherMatchboxEngine.transformMaxExecutionMillis;
 		}
 		// Create a new IgLoader, otherwise the context is desynchronized between the loader and the engine
 		this.setIgLoader(new IgLoader(this.getPcm(), this.getContext(), this.getVersion(), this.isDebug()));
@@ -785,6 +807,8 @@ public class MatchboxEngine extends ValidationEngine {
 		TransformSupportServices tss = new TransformSupportServices(targetContext!=null ? targetContext : context, outputs);
 		tss.setTraceToParameter(traceToParameter);
 		StructureMapTools scu = new MatchboxStructureMapUtilities(context, tss, this);
+		scu.setMaxRules(this.transformMaxRules);
+		scu.setMaxExecutionMillis(this.transformMaxExecutionMillis);
 		StructureMap map = context.fetchResource(StructureMap.class, mapUri, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
 		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
 		// noinspection ConstantValue
@@ -1396,6 +1420,42 @@ public class MatchboxEngine extends ValidationEngine {
 	 */
 	public int getFetchCacheSize() {
 		return this.getFetchCacheUrls().size();
+	}
+
+	/**
+	 * Returns the most rules a transform can run, 0 or less for no limit.
+	 */
+	public long getTransformMaxRules() {
+		return this.transformMaxRules;
+	}
+
+	/**
+	 * Sets the most rules a transform can run (default {@value #DEFAULT_TRANSFORM_MAX_RULES}). Each rule a transform
+	 * runs counts, for each item its source finds, so a large input needs a higher limit. The limit stops a map whose
+	 * groups call each other recursively, which can grow exponentially and run out of memory before it runs out of
+	 * time.
+	 *
+	 * @param transformMaxRules the most rules, 0 or less for no limit
+	 */
+	public void setTransformMaxRules(final long transformMaxRules) {
+		this.transformMaxRules = transformMaxRules;
+	}
+
+	/**
+	 * Returns the longest a transform can take (ms), 0 or less for no limit.
+	 */
+	public long getTransformMaxExecutionMillis() {
+		return this.transformMaxExecutionMillis;
+	}
+
+	/**
+	 * Sets the longest a transform can take, including the FHIRPath it runs (default
+	 * {@value #DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS} ms).
+	 *
+	 * @param transformMaxExecutionMillis the longest a transform can take (ms), 0 or less for no limit
+	 */
+	public void setTransformMaxExecutionMillis(final long transformMaxExecutionMillis) {
+		this.transformMaxExecutionMillis = transformMaxExecutionMillis;
 	}
 
 	/**

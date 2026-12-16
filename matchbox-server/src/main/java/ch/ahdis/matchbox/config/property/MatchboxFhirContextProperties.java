@@ -29,6 +29,16 @@ public class MatchboxFhirContextProperties {
 	 */
 	private int fetchCacheSize = ch.ahdis.matchbox.engine.MatchboxEngine.DEFAULT_FETCH_CACHE_SIZE;
 
+	/**
+	 * The most rules an FML transform can run, 0 or less for no limit (#731).
+	 */
+	private long transformMaxRules = ch.ahdis.matchbox.engine.MatchboxEngine.DEFAULT_TRANSFORM_MAX_RULES;
+
+	/**
+	 * The longest an FML transform can take (ms), 0 or less for no limit (#731).
+	 */
+	private long transformMaxExecutionMillis = ch.ahdis.matchbox.engine.MatchboxEngine.DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS;
+
 	private boolean httpReadOnly = false;
 
 	private boolean ssrfProtectionEnabled = true;
@@ -73,6 +83,22 @@ public class MatchboxFhirContextProperties {
 
 	public void setFetchCacheSize(final int fetchCacheSize) {
 		this.fetchCacheSize = fetchCacheSize;
+	}
+
+	public long getTransformMaxRules() {
+		return this.transformMaxRules;
+	}
+
+	public void setTransformMaxRules(final long transformMaxRules) {
+		this.transformMaxRules = transformMaxRules;
+	}
+
+	public long getTransformMaxExecutionMillis() {
+		return this.transformMaxExecutionMillis;
+	}
+
+	public void setTransformMaxExecutionMillis(final long transformMaxExecutionMillis) {
+		this.transformMaxExecutionMillis = transformMaxExecutionMillis;
 	}
 
 	public void setHttpReadOnly(final boolean httpReadOnly) {
