@@ -169,6 +169,9 @@ The request has one of two forms:
 The engine that runs the transformation is chosen from the canonical URL of the map: the implementation guide that
 contains the map is used. There is no `ig` parameter.
 
+A transformation runs at most 1,000,000 rules and 60 seconds, as set by `matchbox.fhir.context.transformMaxRules` and
+`transformMaxExecutionMillis` (see [Configuration](configuration.md#matchbox-parameters)).
+
 The response is the target of the map, in JSON if the `Accept` header contains `application/fhir+json` or
 `application/json+fhir`, in XML otherwise. It isn't wrapped in a `Parameters`.
 
@@ -184,7 +187,7 @@ With `debug=true`, the response is a `Parameters` in the FHIR version of the ser
 |--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 400    | several `source` query parameters; no `source` in the query and the body isn't a `Parameters`; the `Parameters` has no `resource`, or neither `source` nor `map`; `model` isn't a `StructureDefinition` or a `Bundle` |
 | 422    | the map isn't found (_Map not available with canonical url …_), or no engine could be initialized                                                                                                                     |
-| 500    | an error during the transformation, e.g. a rule that fails or a source that can't be parsed                                                                                                                           |
+| 500    | an error during the transformation, e.g. a rule that fails, a source that can't be parsed, or a transformation that runs more rules or longer than its limits                                                          |
 
 ## $convert {: #convert}
 

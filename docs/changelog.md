@@ -12,6 +12,11 @@
   server write elsewhere in `/` has to use one of these folders or a volume. The image sets the user as
   `USER 1000:1000` (the UID and GID haven't changed, volumes of earlier images keep working), so that Kubernetes can
   check `runAsNonRoot`
+- FML transformations: the limits of a transformation, 1,000,000 rules and 60 seconds since org.hl7.fhir.core 7
+  (matchbox 5.0.0), can be set with `matchbox.fhir.context.transformMaxRules` and `transformMaxExecutionMillis` (`0`
+  for no limit), and in matchbox-engine with `MatchboxEngine.setTransformMaxRules` and
+  `setTransformMaxExecutionMillis` (#731). A correct map reached the rule limit with a large input, e.g. a `Bundle`
+  with 50,000 entries, which matchbox 4 transformed. The defaults stay the same
 - Security scans: the scan of the code and of the Docker image (`security.yml`) and the daily scan of the released
   image (`scheduled_scans.yml`, HIGH and CRITICAL) report only findings that have a fix again, as the release
   workflow does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update):

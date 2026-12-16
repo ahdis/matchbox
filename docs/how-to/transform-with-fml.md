@@ -137,6 +137,32 @@ curl -X POST "http://localhost:8080/matchboxv3/fhir/StructureMap/\$transform?deb
   --data-binary @parameters.json
 ```
 
+### Transform large resources
+
+A transformation stops with an error (HTTP 500) when it runs more than 1,000,000 rules or takes longer than
+60 seconds:
+
+- _The transform ran more than 1000000 rules (groups calling groups too many times?)_
+- _The transform didn't finish within 60 seconds_ (or _Error evaluating FHIRPath expression: it didn't finish within
+  60 seconds_, when the time runs out in an expression of the map)
+
+The limits stop maps whose groups call each other recursively, which can grow exponentially and run out of memory. But
+every rule counts for each item its source finds, so a correct map also reaches the limit with a large resource: a map
+that runs 20 rules for each entry of a `Bundle` needs more than 1,000,000 rules for 50,000 entries. Raise the limits in
+the [configuration](../reference/configuration.md#matchbox-parameters):
+
+```yaml
+matchbox:
+  fhir:
+    context:
+      transformMaxRules: 5000000
+      transformMaxExecutionMillis: 300000
+```
+
+or as environment variables, `MATCHBOX_FHIR_CONTEXT_TRANSFORMMAXRULES` and
+`MATCHBOX_FHIR_CONTEXT_TRANSFORMMAXEXECUTIONMILLIS`. `0` turns a limit off. Keep both limits on a server that
+transforms with maps it gets in requests: a map can be written to run forever.
+
 ## Use the mapping editor of the web interface
 
 The _Mapping Language_ page of the [web interface](../reference/web-interface.md) (`/matchboxv3/mappinglanguage`)

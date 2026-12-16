@@ -230,6 +230,14 @@ public class MatchboxEngineSupport {
 		return null;
 	}
 
+	/**
+	 * Sets the limits of the FML transforms ($transform) of an engine from the configuration (#731).
+	 */
+	private void configureTransformLimits(final @Nonnull MatchboxEngine engine) {
+		engine.setTransformMaxRules(this.matchboxFhirProperties.getContext().getTransformMaxRules());
+		engine.setTransformMaxExecutionMillis(this.matchboxFhirProperties.getContext().getTransformMaxExecutionMillis());
+	}
+
 	private MatchboxEngine createMatchboxEngine(final @Nonnull MatchboxEngine engine,
 															  final @Nullable String ig,
 															  final @Nonnull CliContext cliContext) throws MatchboxEngineCreationException {
@@ -240,6 +248,7 @@ public class MatchboxEngineSupport {
 		try { validator = new MatchboxEngine(engine); }
 		catch (final Exception e) { throw new MatchboxEngineCreationException(e); }
 		validator.setFetchCacheMaxSize(this.matchboxFhirProperties.getContext().getFetchCacheSize());
+		this.configureTransformLimits(validator);
 		validator.setIgLoader(new IgLoaderFromJpaPackageCache(validator.getPcm(),
 																				validator.getContext(),
 																				validator.getVersion(),
@@ -444,6 +453,7 @@ public class MatchboxEngineSupport {
 						(cliContextMain.getIg() != null ? "for " + cliContextMain.getIg() : ""),
 						cliContextMain.sessionId());
 			mainEngine.setFetchCacheMaxSize(this.matchboxFhirProperties.getContext().getFetchCacheSize());
+			this.configureTransformLimits(mainEngine);
 			this.engineCache.cachePermanentEngine(cliContextMain, mainEngine);
 			this.cliContext.setIg(null); // otherwise we get for reloads the pacakge name instead a new one later  set ahdis/matchbox #144
 
