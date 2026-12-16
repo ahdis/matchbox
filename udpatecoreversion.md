@@ -130,9 +130,6 @@ Common types of API changes between core versions:
 
 Check the core release notes and changelog for breaking changes.
 
-Check the defaults that matchbox repeats: `MatchboxEngine.DEFAULT_TRANSFORM_MAX_RULES` is the default of `maxRules`
-in `StructureMapTools`, which core has as a literal (#731).
-
 ## 6. Build and test
 
 ```bash

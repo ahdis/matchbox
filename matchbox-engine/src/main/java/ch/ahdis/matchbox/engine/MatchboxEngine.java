@@ -130,7 +130,7 @@ public class MatchboxEngine extends ValidationEngine {
 
 	/**
 	 * The default number of rules a transform can run, the default of org.hl7.fhir.core ({@code StructureMapTools}
-	 * has it as a literal, check it at each core update).
+	 * has it as a literal, {@code Issue731Test} checks that they are the same).
 	 */
 	public static final long DEFAULT_TRANSFORM_MAX_RULES = 1_000_000;
 
@@ -1456,7 +1456,8 @@ public class MatchboxEngine extends ValidationEngine {
 
 	/**
 	 * Sets the longest a transform can take, including the FHIRPath it runs (default
-	 * {@value #DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS} ms).
+	 * {@value #DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS} ms). Like the rule limit, it doesn't apply to the transform
+	 * methods inherited from {@link ValidationEngine}, see {@link #setTransformMaxRules(long)}.
 	 *
 	 * @param transformMaxExecutionMillis the longest a transform can take (ms), 0 or less for no limit
 	 */
