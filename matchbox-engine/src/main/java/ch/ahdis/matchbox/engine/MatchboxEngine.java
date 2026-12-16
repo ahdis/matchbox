@@ -848,6 +848,37 @@ public class MatchboxEngine extends ValidationEngine {
 																			final FhirFormat cntType,
 																			final String mapUri) throws FHIRException, IOException {
 		final SimpleWorkerContext context = this.getContext();
+		final CoreTransform transform = this.prepareCoreTransform(mapUri);
+		final StructureDefinition sourceSD = getSourceResourceFromStructureMap(transform.scu(), transform.map());
+		final org.hl7.fhir.services.elementmodel.ParserBase parser = Manager.makeParser(context, cntType);
+		if (sourceSD.getKind() == StructureDefinitionKind.LOGICAL) {
+			parser.setLogical(sourceSD);
+		}
+		final org.hl7.fhir.services.elementmodel.Element src = parser.parseSingle(new ByteArrayInputStream(source.getBytes()), null);
+		final org.hl7.fhir.services.elementmodel.Element resource = transform.run(src);
+		resource.populatePaths(null);
+		return resource;
+	}
+
+	/**
+	 * A transform with the core {@code StructureMapTools}, as {@link ValidationEngine} runs it, with the limits of this
+	 * engine.
+	 */
+	private record CoreTransform(StructureMapTools scu, StructureMap map,
+										  org.hl7.fhir.services.elementmodel.Element target) {
+		org.hl7.fhir.services.elementmodel.Element run(final org.hl7.fhir.services.elementmodel.Element src) {
+			this.scu.transform(null, src, this.map, this.target);
+			return this.target;
+		}
+	}
+
+	/**
+	 * The part that {@code ValidationEngine.transform(ByteProvider, FhirFormat, String)} and
+	 * {@code ValidationEngine.transformVersion} of org.hl7.fhir.core 7.0.10 share: the core {@code StructureMapTools}
+	 * (here with the limits of this engine), the map and the target.
+	 */
+	private CoreTransform prepareCoreTransform(final String mapUri) {
+		final SimpleWorkerContext context = this.getContext();
 		final List<Base> outputs = new ArrayList<>();
 		final StructureMapTools scu = new StructureMapTools(context,
 			new org.hl7.fhir.validation.TransformSupportServices(outputs, this.getMapLog(), context));
@@ -856,20 +887,22 @@ public class MatchboxEngine extends ValidationEngine {
 		if (map == null) {
 			throw new Error("Unable to find map " + mapUri + " (Known Maps = " + context.listMapUrls() + ")");
 		}
-		final org.hl7.fhir.services.elementmodel.Element resource = Manager.build(context, scu.getTargetType(map));
-		final StructureMap.StructureMapGroupComponent g = map.getGroupList().get(0);
-		if (g.getInputList().stream().filter(inp -> inp.getMode() == StructureMap.StructureMapInputModeVS.SOURCE).count() > 1) {
+		return new CoreTransform(scu, map, Manager.build(context, scu.getTargetType(map)));
+	}
+
+	/**
+	 * A copy of the private {@code ValidationEngine.getSourceResourceFromStructureMap} of org.hl7.fhir.core 7.0.10.
+	 */
+	private static StructureDefinition getSourceResourceFromStructureMap(final StructureMapTools scu, final StructureMap map) {
+		StructureMap.StructureMapGroupComponent g = map.getGroupList().get(0);
+		int count = 0;
+		for (StructureMap.StructureMapGroupInputComponent inp : g.getInputList()) {
+			if (inp.getMode() == StructureMap.StructureMapInputModeVS.SOURCE)
+				count++;
+		}
+		if (count > 1)
 			throw new org.hl7.fhir.exceptions.DefinitionException("This engine does not support multiple source inputs");
-		}
-		final StructureDefinition sourceSD = scu.getSourceType(map);
-		final org.hl7.fhir.services.elementmodel.ParserBase parser = Manager.makeParser(context, cntType);
-		if (sourceSD.getKind() == StructureDefinitionKind.LOGICAL) {
-			parser.setLogical(sourceSD);
-		}
-		final org.hl7.fhir.services.elementmodel.Element src = parser.parseSingle(new ByteArrayInputStream(source.getBytes()), null);
-		scu.transform(null, src, map, resource);
-		resource.populatePaths(null);
-		return resource;
+		return scu.getSourceType(map);
 	}
 
 	/**
@@ -912,16 +945,7 @@ public class MatchboxEngine extends ValidationEngine {
 		log.info("Loading hl7.fhir.xver.r4");
 		this.getIgLoader().loadIg(this.getIgs(), this.getBinaries(), "hl7.fhir.xver.r4", false);
 		final String url = getVersionMapId(version, src.fhirType(), targetVer);
-		final List<Base> outputs = new ArrayList<>();
-		final StructureMapTools scu = new StructureMapTools(context,
-			new org.hl7.fhir.validation.TransformSupportServices(outputs, this.getMapLog(), context));
-		this.applyTransformLimits(scu);
-		final StructureMap map = context.fetchResource(StructureMap.class, url, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
-		if (map == null) {
-			throw new Error("Unable to find map " + url + " (Known Maps = " + context.listMapUrls() + ")");
-		}
-		final org.hl7.fhir.services.elementmodel.Element resource = Manager.build(context, scu.getTargetType(map));
-		scu.transform(null, src, map, resource);
+		final org.hl7.fhir.services.elementmodel.Element resource = this.prepareCoreTransform(url).run(src);
 		final ByteArrayOutputStream bs = new ByteArrayOutputStream();
 		Manager.compose(context, resource, bs, format, OutputStyle.PRETTY, null);
 		return bs.toByteArray();

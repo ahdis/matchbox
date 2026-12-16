@@ -82,6 +82,9 @@ class Issue731Test {
 	 */
 	private static final String SMALL_BUNDLE = bundleWithObservations(10);
 
+	private static final String DEFAULT_RULE_LIMIT_MESSAGE =
+		"The transform ran more than " + MatchboxEngine.DEFAULT_TRANSFORM_MAX_RULES + " rules";
+
 	private final MatchboxEngine engine;
 
 	Issue731Test() throws Exception {
@@ -95,7 +98,7 @@ class Issue731Test {
 		assertEquals(MatchboxEngine.DEFAULT_TRANSFORM_MAX_RULES, this.engine.getTransformMaxRules());
 		final FHIRException e = assertThrows(FHIRException.class,
 			() -> this.engine.transform(LARGE_BUNDLE, true, MAP_URL, true));
-		assertTrue(e.getMessage().contains("The transform ran more than 1000000 rules"), e.getMessage());
+		assertTrue(e.getMessage().contains(DEFAULT_RULE_LIMIT_MESSAGE), e.getMessage());
 	}
 
 	@Test
@@ -156,11 +159,27 @@ class Issue731Test {
 		Files.writeString(source, LARGE_BUNDLE);
 		final FHIRException e = assertThrows(FHIRException.class,
 			() -> this.engine.transform(source.toString(), MAP_URL));
-		assertTrue(e.getMessage().contains("The transform ran more than 1000000 rules"), e.getMessage());
+		assertTrue(e.getMessage().contains(DEFAULT_RULE_LIMIT_MESSAGE), e.getMessage());
 
 		final MatchboxEngine engine = new MatchboxEngine(this.engine);
 		engine.setTransformMaxRules(2_000_000);
 		assertEquals("collection", engine.transform(source.toString(), MAP_URL).getNamedChildValue("type"));
+	}
+
+	/**
+	 * The conversion between FHIR versions (overridden for the limits) still converts natively a resource with a url;
+	 * its conversion with StructureMaps needs the package hl7.fhir.xver.r4 from the registry and isn't tested here.
+	 */
+	@Test
+	void transformVersionConvertsNatively(@TempDir final Path dir) throws Exception {
+		final Path source = dir.resolve("valueset.json");
+		Files.writeString(source, """
+			{"resourceType":"ValueSet","url":"http://matchbox.health/test/ValueSet/issue731","status":"active"}
+			""");
+		final String r5 = new String(this.engine.transformVersion(source.toString(), "5.0", FhirFormat.JSON, null),
+			StandardCharsets.UTF_8);
+		assertTrue(r5.contains("\"resourceType\" : \"ValueSet\"") || r5.contains("\"resourceType\":\"ValueSet\""), r5);
+		assertTrue(r5.contains("http://matchbox.health/test/ValueSet/issue731"), r5);
 	}
 
 	/**
