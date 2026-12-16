@@ -129,7 +129,8 @@ public class MatchboxEngine extends ValidationEngine {
 	public static final int DEFAULT_FETCH_CACHE_SIZE = ValidationEngine.DEFAULT_FETCH_CACHE_MAX_SIZE;
 
 	/**
-	 * The default number of rules a transform can run, the default of org.hl7.fhir.core ({@code StructureMapTools}).
+	 * The default number of rules a transform can run, the default of org.hl7.fhir.core ({@code StructureMapTools}
+	 * has it as a literal, check it at each core update).
 	 */
 	public static final long DEFAULT_TRANSFORM_MAX_RULES = 1_000_000;
 
@@ -141,12 +142,12 @@ public class MatchboxEngine extends ValidationEngine {
 	/**
 	 * The most rules a transform can run, 0 or less for no limit (#731).
 	 */
-	private long transformMaxRules = DEFAULT_TRANSFORM_MAX_RULES;
+	private volatile long transformMaxRules = DEFAULT_TRANSFORM_MAX_RULES;
 
 	/**
 	 * The longest a transform can take (ms), including the FHIRPath it runs, 0 or less for no limit (#731).
 	 */
-	private long transformMaxExecutionMillis = DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS;
+	private volatile long transformMaxExecutionMillis = DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS;
 
 	/**
 	 * The terminology ecosystem (tx-reg) to use with a terminology server, which routes the requests for a code system
@@ -1434,6 +1435,11 @@ public class MatchboxEngine extends ValidationEngine {
 	 * runs counts, for each item its source finds, so a large input needs a higher limit. The limit stops a map whose
 	 * groups call each other recursively, which can grow exponentially and run out of memory before it runs out of
 	 * time.
+	 * <p>
+	 * The limits apply to the transform methods of this class ({@code transform(String, boolean, String, boolean)},
+	 * {@code transformToFhir} and the others it declares), not to those it inherits from {@link ValidationEngine}
+	 * ({@code transform(String, String)}, {@code transform(ByteProvider, FhirFormat, String)},
+	 * {@code transform(byte[], FhirFormat, String, FhirFormat)}, used by the CLI), which keep the defaults.
 	 *
 	 * @param transformMaxRules the most rules, 0 or less for no limit
 	 */

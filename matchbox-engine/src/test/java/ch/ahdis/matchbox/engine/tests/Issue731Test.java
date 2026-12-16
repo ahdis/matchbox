@@ -40,26 +40,26 @@ class Issue731Test {
 		group main(source src : Bundle, target tgt : Bundle) {
 		  src -> tgt.type = 'collection' "type";
 		  src.entry as e then {
-		    e.resource as r where $this.ofType(FHIR.Patient) -> tgt.total = 1 "r01";
-		    e.resource as r where $this.ofType(FHIR.Encounter) -> tgt.total = 2 "r02";
-		    e.resource as r where $this.ofType(FHIR.Condition) -> tgt.total = 3 "r03";
-		    e.resource as r where $this.ofType(FHIR.Procedure) -> tgt.total = 4 "r04";
-		    e.resource as r where $this.ofType(FHIR.Claim) -> tgt.total = 5 "r05";
-		    e.resource as r where $this.ofType(FHIR.Consent) -> tgt.total = 6 "r06";
-		    e.resource as r where $this.ofType(FHIR.AllergyIntolerance) -> tgt.total = 7 "r07";
-		    e.resource as r where $this.ofType(FHIR.DiagnosticReport) -> tgt.total = 8 "r08";
-		    e.resource as r where $this.ofType(FHIR.MedicationRequest) -> tgt.total = 9 "r09";
-		    e.resource as r where $this.ofType(FHIR.MedicationAdministration) -> tgt.total = 10 "r10";
-		    e.resource as r where $this.ofType(FHIR.Immunization) -> tgt.total = 11 "r11";
-		    e.resource as r where $this.ofType(FHIR.CarePlan) -> tgt.total = 12 "r12";
-		    e.resource as r where $this.ofType(FHIR.Goal) -> tgt.total = 13 "r13";
-		    e.resource as r where $this.ofType(FHIR.Device) -> tgt.total = 14 "r14";
-		    e.resource as r where $this.ofType(FHIR.Specimen) -> tgt.total = 15 "r15";
-		    e.resource as r where $this.ofType(FHIR.ServiceRequest) -> tgt.total = 16 "r16";
-		    e.resource as r where $this.ofType(FHIR.Organization) -> tgt.total = 17 "r17";
-		    e.resource as r where $this.ofType(FHIR.Practitioner) -> tgt.total = 18 "r18";
-		    e.resource as r where $this.ofType(FHIR.Location) -> tgt.total = 19 "r19";
-		    e.resource as r where $this.ofType(FHIR.Coverage) -> tgt.total = 20 "r20";
+		    e.resource as r where ($this.ofType(FHIR.Patient)) -> tgt.total = 1 "r01";
+		    e.resource as r where ($this.ofType(FHIR.Encounter)) -> tgt.total = 2 "r02";
+		    e.resource as r where ($this.ofType(FHIR.Condition)) -> tgt.total = 3 "r03";
+		    e.resource as r where ($this.ofType(FHIR.Procedure)) -> tgt.total = 4 "r04";
+		    e.resource as r where ($this.ofType(FHIR.Claim)) -> tgt.total = 5 "r05";
+		    e.resource as r where ($this.ofType(FHIR.Consent)) -> tgt.total = 6 "r06";
+		    e.resource as r where ($this.ofType(FHIR.AllergyIntolerance)) -> tgt.total = 7 "r07";
+		    e.resource as r where ($this.ofType(FHIR.DiagnosticReport)) -> tgt.total = 8 "r08";
+		    e.resource as r where ($this.ofType(FHIR.MedicationRequest)) -> tgt.total = 9 "r09";
+		    e.resource as r where ($this.ofType(FHIR.MedicationAdministration)) -> tgt.total = 10 "r10";
+		    e.resource as r where ($this.ofType(FHIR.Immunization)) -> tgt.total = 11 "r11";
+		    e.resource as r where ($this.ofType(FHIR.CarePlan)) -> tgt.total = 12 "r12";
+		    e.resource as r where ($this.ofType(FHIR.Goal)) -> tgt.total = 13 "r13";
+		    e.resource as r where ($this.ofType(FHIR.Device)) -> tgt.total = 14 "r14";
+		    e.resource as r where ($this.ofType(FHIR.Specimen)) -> tgt.total = 15 "r15";
+		    e.resource as r where ($this.ofType(FHIR.ServiceRequest)) -> tgt.total = 16 "r16";
+		    e.resource as r where ($this.ofType(FHIR.Organization)) -> tgt.total = 17 "r17";
+		    e.resource as r where ($this.ofType(FHIR.Practitioner)) -> tgt.total = 18 "r18";
+		    e.resource as r where ($this.ofType(FHIR.Location)) -> tgt.total = 19 "r19";
+		    e.resource as r where ($this.ofType(FHIR.Coverage)) -> tgt.total = 20 "r20";
 		  } "entries";
 		}
 		""";
