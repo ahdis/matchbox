@@ -103,7 +103,7 @@ engine.addCanonicalResource(sm);
 A transformation runs at most 1,000,000 rules and 60 seconds, and otherwise throws a `FHIRException`. Raise the limits
 for large inputs, `0` turns a limit off; a copy of the engine (`new MatchboxEngine(engine)`) keeps them. They apply to
 all transformations of the engine, including `transform(String, String)` and its overloads from `ValidationEngine`
-(used by `MatchboxService`) and the conversion between FHIR versions with StructureMaps (`transformVersion`):
+and the conversion between FHIR versions with StructureMaps (`transformVersion`):
 
 ```java
 engine.setTransformMaxRules(5_000_000);

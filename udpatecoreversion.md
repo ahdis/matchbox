@@ -131,8 +131,9 @@ Common types of API changes between core versions:
 Check the core release notes and changelog for breaking changes.
 
 `MatchboxEngine` overrides two methods of `ValidationEngine` with copies of their core code, to apply its transform
-limits (#731): `transform(ByteProvider, FhirFormat, String)` and `transformVersion` (with the private `getMapId` as
-`getVersionMapId`). Compare them with the new `ValidationEngine` and take over its changes.
+limits (#731): `transform(ByteProvider, FhirFormat, String)` and `transformVersion`, with the part they share in
+`prepareCoreTransform` and the private `getSourceResourceFromStructureMap` and `getMapId` (as `getVersionMapId`).
+Compare them with the new `ValidationEngine` and take over its changes.
 
 ## 6. Build and test
 
