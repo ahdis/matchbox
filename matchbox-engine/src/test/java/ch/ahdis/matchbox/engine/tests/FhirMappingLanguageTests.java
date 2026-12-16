@@ -23,6 +23,7 @@ package ch.ahdis.matchbox.engine.tests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -94,6 +95,15 @@ class FhirMappingLanguageTests {
 		assertEquals("Patient", res.getResourceType().name());
 		Patient patient = (Patient) res;
 		assertEquals("FEMALE", patient.getGender().name());
+	}
+
+	@Test
+	void testUnknownMapThrowsFhirException() {
+		final String mapUri = "http://ahdis.ch/matchbox/fml/unknown";
+		FHIRException e = assertThrows(FHIRException.class,
+			() -> engine.transform("{\"resourceType\": \"Patient\"}", true, mapUri, true));
+		assertTrue(e.getMessage().contains(mapUri));
+		assertThrows(FHIRException.class, () -> engine.transformToFhir("<Patient xmlns=\"http://hl7.org/fhir\"/>", false, mapUri));
 	}
 
 	@Test

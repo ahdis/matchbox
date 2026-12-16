@@ -19,8 +19,13 @@
   without a fix are no longer listed in the Security tab either
 - matchbox-engine: the `ch.ahdis.matchbox` packages are `@NullMarked` (JSpecify): parameters and return values are
   non-null unless they're annotated `@Nullable` (e.g. `getStructureDefinitionR6()`, `createSnapshot()`,
-  `getCanonicalResource()` and `transform()` to a string may return null). The `jakarta.annotation` `@Nonnull` and
-  `@Nullable` of `MatchboxEngine` are replaced, and `org.jspecify:jspecify` is a new dependency of the engine
+  `getCanonicalResource()` may return null). The `jakarta.annotation` `@Nonnull` and `@Nullable` of `MatchboxEngine`
+  are replaced, and `org.jspecify:jspecify` is a new dependency of the engine
+- matchbox-engine API change: `transform()` to a string returns null no more when the StructureMap isn't found, it
+  throws a `FHIRException` that names the map. `transform()` from a `ByteProvider` (and with it `transformToFhir()`
+  and `CdaMappingEngine.transformCdaToFhir()`) throws a `FHIRException` instead of a NullPointerException when the
+  StructureMap, the source StructureDefinition or the context of the map's FHIR version isn't found, and
+  `transform()` from an `Element` throws a `FHIRException` instead of an `Error` when the StructureMap isn't found
 
 2026/12/14 Release 5.0.1
 

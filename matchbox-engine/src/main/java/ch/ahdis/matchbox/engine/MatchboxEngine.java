@@ -608,10 +608,10 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param mapUri     map to use for transformation
 	 * @param outputJson if output is formatted as json (or xml)
 	 * @return transformed input as string
-	 * @throws FHIRException FHIR Exception
+	 * @throws FHIRException FHIR Exception, e.g. if the StructureMap isn't found
 	 * @throws IOException   IO Exception
 	 */
-	public @Nullable String transform(String input, boolean inputJson, String mapUri, boolean outputJson)
+	public String transform(String input, boolean inputJson, String mapUri, boolean outputJson)
 			throws FHIRException, IOException {
 		return transform(input, inputJson, mapUri, outputJson, null);
 	}
@@ -626,10 +626,10 @@ public class MatchboxEngine extends ValidationEngine {
 	 * @param outputJson if output is formatted as json (or xml)
 	 * @param traceToParameter if the transformation debug log should be traced to a parameter
 	 * @return transformed input as string
-	 * @throws FHIRException FHIR Exception
+	 * @throws FHIRException FHIR Exception, e.g. if the StructureMap isn't found
 	 * @throws IOException   IO Exception
 	 */
-	public @Nullable String transform(String input, boolean inputJson, String mapUri, boolean outputJson, Parameters.@Nullable ParametersParameterComponent traceToParameter)
+	public String transform(String input, boolean inputJson, String mapUri, boolean outputJson, Parameters.@Nullable ParametersParameterComponent traceToParameter)
 			throws FHIRException, IOException {
 		log.debug("Start transform: {}", mapUri);
 
@@ -638,7 +638,7 @@ public class MatchboxEngine extends ValidationEngine {
 		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
 		// noinspection ConstantValue
 		if (map == null) {
-			throw new Error("Unable to find StructureMap " + mapUri);
+			throw new FHIRException("Unable to find StructureMap " + mapUri);
 		}
 
 		String fhirVersionTarget = getFhirVersion(getCanonicalFromStructureMap(map, StructureMap.StructureMapModelModeVS.TARGET));
@@ -646,7 +646,7 @@ public class MatchboxEngine extends ValidationEngine {
 			log.debug("Loading additional FHIR version for Target into context {}", fhirVersionTarget);
 			context = getContextForFhirVersion(fhirVersionTarget);
 			if (context == null) {
-				throw new Error("Unable to load context for FHIR version " + fhirVersionTarget);
+				throw new FHIRException("Unable to load context for FHIR version " + fhirVersionTarget);
 			}
 		}
 
@@ -687,7 +687,7 @@ public class MatchboxEngine extends ValidationEngine {
 		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
 		// noinspection ConstantValue
 		if (map == null) {
-			throw new Error("Unable to find StructureMap " + mapUri);
+			throw new FHIRException("Unable to find StructureMap " + mapUri);
 		}
 		String canonicalSource = getCanonicalFromStructureMap(map, StructureMap.StructureMapModelModeVS.SOURCE);
 
@@ -696,7 +696,7 @@ public class MatchboxEngine extends ValidationEngine {
 			log.info("Loading additional FHIR version for Source into context " + fhirVersionSource);
 			context = getContextForFhirVersion(fhirVersionSource);
 			if (context == null) {
-				throw new Error("Unable to load context for FHIR version " + fhirVersionSource);
+				throw new FHIRException("Unable to load context for FHIR version " + fhirVersionSource);
 			}
 		}
 
@@ -706,7 +706,7 @@ public class MatchboxEngine extends ValidationEngine {
 		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
 		// noinspection ConstantValue
 		if (sd == null) {
-			throw new Error("Unable to find source StructureDefinition " + canonicalSource);
+			throw new FHIRException("Unable to find source StructureDefinition " + canonicalSource);
 		}
 		if (sd.getKind() == StructureDefinitionKind.LOGICAL) {
 			parser.setLogical(sd);
@@ -786,12 +786,15 @@ public class MatchboxEngine extends ValidationEngine {
 		tss.setTraceToParameter(traceToParameter);
 		StructureMapTools scu = new MatchboxStructureMapUtilities(context, tss, this);
 		StructureMap map = context.fetchResource(StructureMap.class, mapUri, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
+		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
+		// noinspection ConstantValue
 		if (map == null) {
 			log.error("Unable to find map " + mapUri + " (Known Maps = " + context.listMapUrls() + ")");
-			throw new Error("Unable to find map " + mapUri + " (Known Maps = " + context.listMapUrls() + ")");
+			throw new FHIRException("Unable to find map " + mapUri + " (Known Maps = " + context.listMapUrls() + ")");
 		}
 		// hasDate(): getDateElement() would add an empty date to the map, which is shared by the requests
-		log.info("Using map " + map.getVersionedUrl() + (map.hasDate() ? " (" + map.getDateElement().asStringValue() + ")" : ""));
+		log.debug("Using map {}{}", map.getVersionedUrl(), map.hasDate() ?
+			" (" + map.getDateElement().asStringValue() + ")" : "");
 
 		org.hl7.fhir.services.elementmodel.Element resource = getTargetResourceFromStructureMap(map, targetContext);
 
