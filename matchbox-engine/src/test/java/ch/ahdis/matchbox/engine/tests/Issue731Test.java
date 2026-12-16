@@ -8,6 +8,7 @@ import org.hl7.fhir.exceptions.FHIRException;
 import org.hl7.fhir.r4.formats.JsonParser;
 import org.hl7.fhir.r4.model.Bundle;
 import org.hl7.fhir.r4.model.StructureMap;
+import org.hl7.fhir.services.fml.StructureMapTools;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 
@@ -121,6 +122,16 @@ class Issue731Test {
 
 		engine.setTransformMaxExecutionMillis(0);
 		assertTransformed(engine.transform(LARGE_BUNDLE, true, MAP_URL, true));
+	}
+
+	/**
+	 * The defaults of the engine are those of org.hl7.fhir.core: a core update that changes them fails here.
+	 */
+	@Test
+	void defaultsAreThoseOfCore() {
+		final StructureMapTools core = new StructureMapTools(this.engine.getContext());
+		assertEquals(core.getMaxRules(), MatchboxEngine.DEFAULT_TRANSFORM_MAX_RULES);
+		assertEquals(core.getMaxExecutionMillis(), MatchboxEngine.DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS);
 	}
 
 	@Test
