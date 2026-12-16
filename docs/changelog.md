@@ -1,5 +1,17 @@
 2026/12/xx Release 5.0.2
 
+- Docker image: the base image is `eclipse-temurin:25-jre-alpine` (Alpine Linux, `apk upgrade`), not
+  `bellsoft/liberica-openjdk-debian:25` (#729). The Debian 12 image had 96 HIGH or CRITICAL findings (31 CVEs) for
+  which Debian publishes no fix, one of them CRITICAL (zlib CVE-2023-45853); the Alpine image has none. Images built
+  `FROM ghcr.io/ahdis/matchbox` that use `apt-get`, `bash` or `curl` have to change: Alpine has `apk`, BusyBox `sh`
+  and `wget`, and musl instead of glibc. The image has a JRE instead of a JDK, so `jcmd`, `jstack`, `jmap` etc. are no
+  longer in it. The health check uses `wget` instead of `curl`. See
+  [Docker image](reference/docker-image.md#operating-system)
+- Docker image: the user `matchbox` no longer owns `/`, so it can't replace `/matchbox.jar` or other files in `/`
+  anymore; it writes to `/database`, `/config`, its home and `/tmp`. A derived image or a deployment that has the
+  server write elsewhere in `/` has to use one of these folders or a volume. The image sets the user as
+  `USER 1000:1000` (the UID and GID haven't changed, volumes of earlier images keep working), so that Kubernetes can
+  check `runAsNonRoot`
 - Security scans: the scan of the code and of the Docker image (`security.yml`) and the daily scan of the released
   image (`scheduled_scans.yml`, HIGH and CRITICAL) report only findings that have a fix again, as the release
   workflow does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update):

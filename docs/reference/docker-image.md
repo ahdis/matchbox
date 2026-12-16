@@ -9,8 +9,9 @@ matchbox-server is published as a Docker image. See [Run Matchbox with Docker](.
 | Image          | `ghcr.io/ahdis/matchbox`                                                                |
 | Tags           | `vX.Y.Z` for each release (e.g. `v5.0.0`), `latest` for the latest release, not moved by a pre-release (e.g. `v5.1.0-rc1`) |
 | Platforms      | `linux/amd64`, `linux/arm64`                                                            |
+| Base image     | `eclipse-temurin:25-jre-alpine` (Alpine Linux, Java 25 JRE), from Matchbox 5.0.2 on     |
 | Exposed port   | `8080`                                                                                  |
-| User           | `matchbox` (not root)                                                                   |
+| User           | `matchbox`, UID and GID `1000` (not root), set as `USER 1000:1000`                      |
 | Application    | `/matchbox.jar`                                                                         |
 
 The images are published to the GitHub container registry from Matchbox 5.0.0 on. The earlier releases (before
@@ -19,6 +20,22 @@ new releases.
 
 The image contains no implementation guide besides the packages [bundled with Matchbox](matchbox-engine-api.md#bundled-packages).
 
+## Operating system {: #operating-system}
+
+The image is built on Alpine Linux and gets the latest Alpine package updates (`apk upgrade`) when it is built. For
+an image built `FROM ghcr.io/ahdis/matchbox`:
+
+- the package manager is `apk` (e.g. `RUN apk add --no-cache <package>`, as `root`: the image runs as `matchbox`), not
+  `apt-get`
+- the shell is BusyBox `sh`: there is no `bash`
+- there is no `curl`: BusyBox `wget` is there (e.g. `wget -q -O - http://localhost:8080/matchboxv3/actuator/health`)
+- the C library is musl, not glibc
+- the image has a JRE, not a JDK: the JDK tools (`jcmd`, `jstack`, `jmap`, …) are not in the image
+
+Up to Matchbox 5.0.1, the image was built on `bellsoft/liberica-openjdk-debian` (Debian 12, JDK). Debian publishes no
+fix for a number of HIGH and CRITICAL vulnerabilities of its packages, so a scan of that image reports them although a
+new build can't remove them.
+
 ## Paths
 
 | Path                         | Content                                                                                                  |
@@ -26,6 +43,10 @@ The image contains no implementation guide besides the packages [bundled with Ma
 | `/config/application.yaml`   | The [configuration](configuration.md) of Matchbox (optional).                                            |
 | `/config/fhir-settings.json` | The [settings file of the validator](https://confluence.hl7.org/display/FHIR/Using+fhir-settings.json) (optional). |
 | `/database`                  | The default H2 database.                                                                                 |
+| `/home/matchbox`             | The package cache (`.fhir/packages`) and the cache of the terminology server (`txCache`).                |
+
+The user `matchbox` can write to `/database`, `/config`, `/home/matchbox` and `/tmp` only. `/` and `/matchbox.jar`
+belong to `root`. Because the user is numeric, Kubernetes can check `runAsNonRoot: true` without `runAsUser`.
 
 ## Environment variables
 
@@ -70,7 +91,7 @@ The recommended memory limit and the reasons for these defaults are in
 ## Health check
 
 The image declares a `HEALTHCHECK` that calls `HEALTHCHECK_URL` every 10 seconds (timeout 3 seconds, start period
-30 seconds, 3 retries). Kubernetes ignores it: use probes on the
+30 seconds, 3 retries) with BusyBox `wget`. Kubernetes ignores it: use probes on the
 [health endpoints](../how-to/monitor-matchbox.md#health-checks) instead.
 
 ## Software Bill of Materials (SBOM) {: #sbom}
