@@ -4,13 +4,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 import org.hl7.fhir.exceptions.FHIRException;
+import org.hl7.fhir.model.utilities.formats.FhirFormat;
+import org.hl7.fhir.utilities.ByteProvider;
 import org.hl7.fhir.r4.formats.JsonParser;
 import org.hl7.fhir.r4.model.Bundle;
 import org.hl7.fhir.r4.model.StructureMap;
 import org.hl7.fhir.services.fml.StructureMapTools;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.junit.jupiter.api.io.TempDir;
 
 import ch.ahdis.matchbox.engine.MatchboxEngine;
 
@@ -122,6 +129,38 @@ class Issue731Test {
 
 		engine.setTransformMaxExecutionMillis(0);
 		assertTransformed(engine.transform(LARGE_BUNDLE, true, MAP_URL, true));
+	}
+
+	/**
+	 * The transform of the library API inherited from ValidationEngine, which {@code transform(byte[], …)} calls too.
+	 */
+	@Test
+	void limitsApplyToTheInheritedTransform() throws Exception {
+		final MatchboxEngine engine = new MatchboxEngine(this.engine);
+		engine.setTransformMaxRules(100);
+		final ByteProvider small = ByteProvider.forBytes(SMALL_BUNDLE.getBytes(StandardCharsets.UTF_8));
+		final FHIRException e = assertThrows(FHIRException.class,
+			() -> engine.transform(small, FhirFormat.JSON, MAP_URL));
+		assertTrue(e.getMessage().contains("The transform ran more than 100 rules"), e.getMessage());
+
+		engine.setTransformMaxRules(0);
+		assertEquals("collection", engine.transform(small, FhirFormat.JSON, MAP_URL).getNamedChildValue("type"));
+	}
+
+	/**
+	 * The transform of the CLI ({@code -transform}), which reads the source from a file.
+	 */
+	@Test
+	void limitsApplyToTheTransformOfTheCli(@TempDir final Path dir) throws Exception {
+		final Path source = dir.resolve("bundle.json");
+		Files.writeString(source, LARGE_BUNDLE);
+		final FHIRException e = assertThrows(FHIRException.class,
+			() -> this.engine.transform(source.toString(), MAP_URL));
+		assertTrue(e.getMessage().contains("The transform ran more than 1000000 rules"), e.getMessage());
+
+		final MatchboxEngine engine = new MatchboxEngine(this.engine);
+		engine.setTransformMaxRules(2_000_000);
+		assertEquals("collection", engine.transform(source.toString(), MAP_URL).getNamedChildValue("type"));
 	}
 
 	/**

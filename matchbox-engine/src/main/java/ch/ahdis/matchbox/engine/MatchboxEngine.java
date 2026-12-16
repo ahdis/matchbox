@@ -808,8 +808,7 @@ public class MatchboxEngine extends ValidationEngine {
 		TransformSupportServices tss = new TransformSupportServices(targetContext!=null ? targetContext : context, outputs);
 		tss.setTraceToParameter(traceToParameter);
 		StructureMapTools scu = new MatchboxStructureMapUtilities(context, tss, this);
-		scu.setMaxRules(this.transformMaxRules);
-		scu.setMaxExecutionMillis(this.transformMaxExecutionMillis);
+		this.applyTransformLimits(scu);
 		StructureMap map = context.fetchResource(StructureMap.class, mapUri, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
 		// fetchResource can return null in some cases, despite what the IDE may tell. Let's silence it:
 		// noinspection ConstantValue
@@ -828,6 +827,133 @@ public class MatchboxEngine extends ValidationEngine {
 		scu.transform(null, src, map, resource);
 		resource.populatePaths(null);
 		return resource;
+	}
+
+	/**
+	 * Sets the limits of this engine on a transform (#731).
+	 */
+	private void applyTransformLimits(final StructureMapTools scu) {
+		scu.setMaxRules(this.transformMaxRules);
+		scu.setMaxExecutionMillis(this.transformMaxExecutionMillis);
+	}
+
+	/**
+	 * The transform of {@link ValidationEngine}, which {@code transform(String, String)} (the CLI) and
+	 * {@code transform(byte[], FhirFormat, String, FhirFormat)} call too, with the limits of this engine (#731). A copy of
+	 * {@code ValidationEngine.transform(ByteProvider, FhirFormat, String)} of org.hl7.fhir.core 7.0.10 (see
+	 * udpatecoreversion.md), with the core {@code StructureMapTools}, not {@link MatchboxStructureMapUtilities}.
+	 */
+	@Override
+	public org.hl7.fhir.services.elementmodel.Element transform(final ByteProvider source,
+																			final FhirFormat cntType,
+																			final String mapUri) throws FHIRException, IOException {
+		final SimpleWorkerContext context = this.getContext();
+		final List<Base> outputs = new ArrayList<>();
+		final StructureMapTools scu = new StructureMapTools(context,
+			new org.hl7.fhir.validation.TransformSupportServices(outputs, this.getMapLog(), context));
+		this.applyTransformLimits(scu);
+		final StructureMap map = context.fetchResource(StructureMap.class, mapUri, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
+		if (map == null) {
+			throw new Error("Unable to find map " + mapUri + " (Known Maps = " + context.listMapUrls() + ")");
+		}
+		final org.hl7.fhir.services.elementmodel.Element resource = Manager.build(context, scu.getTargetType(map));
+		final StructureMap.StructureMapGroupComponent g = map.getGroupList().get(0);
+		if (g.getInputList().stream().filter(inp -> inp.getMode() == StructureMap.StructureMapInputModeVS.SOURCE).count() > 1) {
+			throw new org.hl7.fhir.exceptions.DefinitionException("This engine does not support multiple source inputs");
+		}
+		final StructureDefinition sourceSD = scu.getSourceType(map);
+		final org.hl7.fhir.services.elementmodel.ParserBase parser = Manager.makeParser(context, cntType);
+		if (sourceSD.getKind() == StructureDefinitionKind.LOGICAL) {
+			parser.setLogical(sourceSD);
+		}
+		final org.hl7.fhir.services.elementmodel.Element src = parser.parseSingle(new ByteArrayInputStream(source.getBytes()), null);
+		scu.transform(null, src, map, resource);
+		resource.populatePaths(null);
+		return resource;
+	}
+
+	/**
+	 * Converts a resource to another FHIR version (the CLI's {@code -to-version}), with the limits of this engine when it
+	 * converts with the StructureMaps of {@code hl7.fhir.xver.r4} (#731). A copy of
+	 * {@code ValidationEngine.transformVersion} of org.hl7.fhir.core 7.0.10 (see udpatecoreversion.md).
+	 */
+	@Override
+	public byte[] transformVersion(final String source, final String targetVer, final FhirFormat format,
+											 final Boolean canDoNative) throws FHIRException, IOException, Exception {
+		final SimpleWorkerContext context = this.getContext();
+		final String version = this.getVersion();
+		final org.hl7.fhir.validation.Content cnt = this.getIgLoader().loadContent(source, "validate", false, true);
+		final org.hl7.fhir.services.elementmodel.Element src = Manager.parseSingle(context,
+			new ByteArrayInputStream(cnt.getFocus().getBytes()), cnt.getCntType());
+
+		// if the src has a url, we try to use the java code
+		if ((canDoNative == null && src.hasChild("url", false)) || (canDoNative != null && canDoNative)) {
+			try {
+				if (VersionUtilities.isR2Ver(version)) {
+					return org.hl7.fhir.validation.VersionConvertor.convertVersionNativeR2(context, targetVer, cnt, format);
+				} else if (VersionUtilities.isR2BVer(version)) {
+					return org.hl7.fhir.validation.VersionConvertor.convertVersionNativeR2b(context, targetVer, cnt, format);
+				} else if (VersionUtilities.isR3Ver(version)) {
+					return org.hl7.fhir.validation.VersionConvertor.convertVersionNativeR3(context, targetVer, cnt, format);
+				} else if (VersionUtilities.isR4Ver(version)) {
+					return org.hl7.fhir.validation.VersionConvertor.convertVersionNativeR4(context, targetVer, cnt, format);
+				} else if (VersionUtilities.isR4BVer(version)) {
+					return org.hl7.fhir.validation.VersionConvertor.convertVersionNativeR4b(context, targetVer, cnt, format);
+				} else if (VersionUtilities.isR5Ver(version)) {
+					return org.hl7.fhir.validation.VersionConvertor.convertVersionNativeR5(context, targetVer, cnt, format);
+				} else {
+					throw new FHIRException("Source version not supported yet: " + version);
+				}
+			} catch (final Exception e) {
+				log.error("Conversion failed using Java convertor: " + e.getMessage());
+			}
+		}
+		// ok, we try converting using the structure maps
+		log.info("Loading hl7.fhir.xver.r4");
+		this.getIgLoader().loadIg(this.getIgs(), this.getBinaries(), "hl7.fhir.xver.r4", false);
+		final String url = getVersionMapId(version, src.fhirType(), targetVer);
+		final List<Base> outputs = new ArrayList<>();
+		final StructureMapTools scu = new StructureMapTools(context,
+			new org.hl7.fhir.validation.TransformSupportServices(outputs, this.getMapLog(), context));
+		this.applyTransformLimits(scu);
+		final StructureMap map = context.fetchResource(StructureMap.class, url, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
+		if (map == null) {
+			throw new Error("Unable to find map " + url + " (Known Maps = " + context.listMapUrls() + ")");
+		}
+		final org.hl7.fhir.services.elementmodel.Element resource = Manager.build(context, scu.getTargetType(map));
+		scu.transform(null, src, map, resource);
+		final ByteArrayOutputStream bs = new ByteArrayOutputStream();
+		Manager.compose(context, resource, bs, format, OutputStyle.PRETTY, null);
+		return bs.toByteArray();
+	}
+
+	/**
+	 * The URL of the StructureMap that converts a resource type between two FHIR versions, a copy of the private
+	 * {@code ValidationEngine.getMapId} of org.hl7.fhir.core 7.0.10.
+	 */
+	private static String getVersionMapId(final String version, final String type, final String targetVer) {
+		if (VersionUtilities.isR2Ver(version)) {
+			if (VersionUtilities.isR3Ver(targetVer)) {
+				return "http://hl7.org/fhir/StructureMap/" + type + "2to3";
+			}
+		} else if (VersionUtilities.isR3Ver(version)) {
+			if (VersionUtilities.isR2Ver(targetVer)) {
+				return "http://hl7.org/fhir/StructureMap/" + type + "3to2";
+			} else if (VersionUtilities.isR4Ver(targetVer)) {
+				return "http://hl7.org/fhir/StructureMap/" + type + "3to4";
+			}
+		} else if (VersionUtilities.isR4Ver(version)) {
+			if (VersionUtilities.isR3Ver(targetVer)) {
+				return "http://hl7.org/fhir/StructureMap/" + type + "4to3";
+			} else if (VersionUtilities.isR5Ver(targetVer)) {
+				return "http://hl7.org/fhir/StructureMap/" + type + "4to5";
+			}
+		} else if (VersionUtilities.isR5Ver(version)) {
+			if (VersionUtilities.isR4Ver(targetVer)) {
+				return "http://hl7.org/fhir/StructureMap/" + type + "5to4";
+			}
+		}
+		throw new FHIRException("Source/Target version not supported: " + version + " -> " + targetVer);
 	}
 
 	/**
@@ -1436,10 +1562,8 @@ public class MatchboxEngine extends ValidationEngine {
 	 * groups call each other recursively, which can grow exponentially and run out of memory before it runs out of
 	 * time.
 	 * <p>
-	 * The limits apply to the transform methods of this class ({@code transform(String, boolean, String, boolean)},
-	 * {@code transformToFhir} and the others it declares), not to those it inherits from {@link ValidationEngine}
-	 * ({@code transform(String, String)}, {@code transform(ByteProvider, FhirFormat, String)},
-	 * {@code transform(byte[], FhirFormat, String, FhirFormat)}, used by the CLI), which keep the defaults.
+	 * The limits apply to all transforms of the engine, also to those of the CLI ({@code transform(String, String)})
+	 * and to the conversion between FHIR versions with StructureMaps ({@code transformVersion}).
 	 *
 	 * @param transformMaxRules the most rules, 0 or less for no limit
 	 */
@@ -1456,8 +1580,8 @@ public class MatchboxEngine extends ValidationEngine {
 
 	/**
 	 * Sets the longest a transform can take, including the FHIRPath it runs (default
-	 * {@value #DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS} ms). Like the rule limit, it doesn't apply to the transform
-	 * methods inherited from {@link ValidationEngine}, see {@link #setTransformMaxRules(long)}.
+	 * {@value #DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS} ms), to all transforms of the engine as the rule limit
+	 * ({@link #setTransformMaxRules(long)}).
 	 *
 	 * @param transformMaxExecutionMillis the longest a transform can take (ms), 0 or less for no limit
 	 */
