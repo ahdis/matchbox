@@ -176,10 +176,9 @@ class Issue731Test {
 		Files.writeString(source, """
 			{"resourceType":"ValueSet","url":"http://matchbox.health/test/ValueSet/issue731","status":"active"}
 			""");
-		final String r5 = new String(this.engine.transformVersion(source.toString(), "5.0", FhirFormat.JSON, null),
-			StandardCharsets.UTF_8);
-		assertTrue(r5.contains("\"resourceType\" : \"ValueSet\"") || r5.contains("\"resourceType\":\"ValueSet\""), r5);
-		assertTrue(r5.contains("http://matchbox.health/test/ValueSet/issue731"), r5);
+		final byte[] r5 = this.engine.transformVersion(source.toString(), "5.0", FhirFormat.JSON, null);
+		final var valueSet = (org.hl7.fhir.r5.model.ValueSet) new org.hl7.fhir.r5.formats.JsonParser().parse(r5);
+		assertEquals("http://matchbox.health/test/ValueSet/issue731", valueSet.getUrl());
 	}
 
 	/**
