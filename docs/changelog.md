@@ -16,7 +16,9 @@
   (matchbox 5.0.0), can be set with `matchbox.fhir.context.transformMaxRules` and `transformMaxExecutionMillis` (`0`
   for no limit), and in matchbox-engine with `MatchboxEngine.setTransformMaxRules` and
   `setTransformMaxExecutionMillis` (#731). A correct map reached the rule limit with a large input, e.g. a `Bundle`
-  with 50,000 entries, which matchbox 4 transformed. The defaults stay the same
+  with 50,000 entries, which matchbox 4 transformed. The defaults stay the same. The limits apply to all
+  transformations of the engine, also to `transform(String, String)` and its overloads inherited from
+  `ValidationEngine` (used by `MatchboxService`) and to `transformVersion`, which `MatchboxEngine` now overrides
 - Security scans: the scan of the code and of the Docker image (`security.yml`) and the daily scan of the released
   image (`scheduled_scans.yml`, HIGH and CRITICAL) report only findings that have a fix again, as the release
   workflow does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update):
