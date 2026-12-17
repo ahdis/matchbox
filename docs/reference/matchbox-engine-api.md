@@ -88,6 +88,15 @@ The main methods of `ch.ahdis.matchbox.engine.MatchboxEngine`:
 | `addSuppressedError(String messageId, String regexPath)`                       | Suppresses errors in the validation results.                                             |
 | `useTxCacheFolder(String folder)` / `disableTxCache()`                         | Stores the cache of the terminology server in a folder, or disables it (`initTxCache(folder)` is deprecated). |
 | `setFetchCacheMaxSize(int size)`                                               | Sets the number of resources kept converted for `resolve()` in FHIRPath expressions (default 100, `0` for none). |
+| `setTransformMaxRules(long maxRules)`                                          | Sets the most rules a transformation can run (default 1,000,000, `DEFAULT_TRANSFORM_MAX_RULES`; `0` or less for no limit). Every rule counts for each item its source finds, so a large input needs a higher limit. |
+| `setTransformMaxExecutionMillis(long millis)`                                  | Sets the longest a transformation can take in ms, including the FHIRPath it evaluates (default 60,000, `DEFAULT_TRANSFORM_MAX_EXECUTION_MILLIS`; `0` or less for no limit). |
+
+The transformation limits apply to all transformations of the engine, including `transform(String, String)` and its
+overloads from `ValidationEngine` and the conversion between FHIR versions with StructureMaps (`transformVersion`); a
+transformation that exceeds one throws a `FHIRException`. A copy of the engine (`new MatchboxEngine(engine)`) keeps
+them, and `getTransformMaxRules()` and `getTransformMaxExecutionMillis()` return them. See
+[Use matchbox-engine](../how-to/use-matchbox-engine.md) and
+[Transform large resources](../how-to/transform-with-fml.md#transform-large-resources).
 
 `FhirFormat` is `org.hl7.fhir.model.utilities.formats.FhirFormat` (`org.hl7.fhir.r5.elementmodel.Manager.FhirFormat`
 before Matchbox 5). An engine contains at most one version of an implementation guide.
