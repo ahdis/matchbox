@@ -17,6 +17,9 @@
   workflow does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update):
   the daily scan failed and posted to Zulip every day for findings that a new release can't fix. The findings
   without a fix are no longer listed in the Security tab either
+- Security scans: the Zulip message of the daily scan of the released image links each finding, a CVE to the NVD, a
+  GitHub advisory to github.com/advisories and another ID to the page Trivy gives for it, and marks the CRITICAL ones
+  with ❕
 - matchbox-engine: the `ch.ahdis.matchbox` packages are `@NullMarked` (JSpecify): parameters and return values are
   non-null unless they're annotated `@Nullable` (e.g. `getStructureDefinitionR6()`, `createSnapshot()`,
   `getCanonicalResource()` may return null). The `jakarta.annotation` `@Nonnull` and `@Nullable` of `MatchboxEngine`
