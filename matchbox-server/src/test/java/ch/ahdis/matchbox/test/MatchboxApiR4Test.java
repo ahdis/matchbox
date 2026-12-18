@@ -8,6 +8,7 @@ import ca.uhn.fhir.jpa.packages.IHapiPackageCacheManager;
 import ca.uhn.fhir.jpa.starter.Application;
 import ca.uhn.fhir.rest.server.McpMatchboxBridge;
 import ch.ahdis.matchbox.engine.MatchboxEngine;
+import ch.ahdis.matchbox.examples.ValidateWithHttpClient;
 import ch.ahdis.matchbox.util.MatchboxEngineSupport;
 import ch.ahdis.matchbox.validation.gazelle.models.validation.Input;
 import ch.ahdis.matchbox.validation.gazelle.models.validation.ValidationReport;
@@ -208,6 +209,29 @@ class MatchboxApiR4Test {
 
 		String sessionIdF2nd = getSessionId(operationOutcome);
 		assertEquals(sessionIdFirst, sessionIdF2nd);
+	}
+
+	/**
+	 * The example of the how-to "Validate resources" (plain HttpClient and HAPI to parse the result) works.
+	 */
+	@Test
+	void validateWithHttpClientExample() throws Exception {
+		final String profile = "http://matchbox.health/ig/test/r4/StructureDefinition/practitioner-identifier-required";
+
+		OperationOutcome outcome = ValidateWithHttpClient.validate(this.httpClient, TARGET_SERVER + "/fhir",
+			"""
+			{"resourceType": "Practitioner"}""", profile);
+		assertEquals(1, getValidationFailures(outcome));
+		final String error = outcome.getIssue().stream()
+			.filter(issue -> issue.getSeverity() == IssueSeverity.ERROR)
+			.findFirst().orElseThrow().getDiagnostics();
+		assertTrue(error.contains("Practitioner.identifier"), error);
+
+		outcome = ValidateWithHttpClient.validate(this.httpClient, TARGET_SERVER + "/fhir",
+			"""
+			{"resourceType": "Practitioner", "identifier": [{"system": "urn:oid:2.51.1.3", "value": "7610000050719"}]}""",
+			profile);
+		assertEquals(0, getValidationFailures(outcome));
 	}
 
 	@Test
