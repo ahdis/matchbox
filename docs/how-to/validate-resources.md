@@ -81,41 +81,24 @@ From Java code, post the resource with the HTTP client of the JDK and parse the 
 (`ca.uhn.hapi.fhir:hapi-fhir-structures-r4`):
 
 ```java
-import ca.uhn.fhir.context.FhirContext;
-import org.hl7.fhir.r4.model.OperationOutcome;
+--8<-- "matchbox-server/src/test/java/ch/ahdis/matchbox/examples/ValidateWithHttpClient.java:imports"
 
-import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-
-String fhirBase = "https://test.ahdis.ch/matchboxv3/fhir";
-String profile = "http://hl7.org/fhir/StructureDefinition/Patient";
-String patient = """
-    {"resourceType": "Patient", "name": {"family": "Test"}}
-    """;
-
-HttpRequest request = HttpRequest.newBuilder(
-        URI.create(fhirBase + "/$validate?profile=" + URLEncoder.encode(profile, StandardCharsets.UTF_8)))
-    .header("Content-Type", "application/fhir+json")
-    .header("Accept", "application/fhir+json")
-    .POST(HttpRequest.BodyPublishers.ofString(patient))
-    .build();
-HttpResponse<String> response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
-
-OperationOutcome outcome = FhirContext.forR4Cached().newJsonParser()
-    .parseResource(OperationOutcome.class, response.body());
-for (var issue : outcome.getIssue()) {
-  System.out.println(issue.getSeverity() + ": " + issue.getDiagnostics());
-}
+--8<-- "matchbox-server/src/test/java/ch/ahdis/matchbox/examples/ValidateWithHttpClient.java:validate"
 ```
 
-The server answers HTTP 200 with the `OperationOutcome` also when the resource has errors: look at the severity of
-the issues (`error` and `fatal`) to decide if it is valid. The first issue, with the severity `information`, describes
-the validation: the profile, the loaded packages and the validation parameters. The complete example, which the tests
-of matchbox run, is [`ValidateWithHttpClient.java`](https://github.com/ahdis/matchbox/blob/main/matchbox-server/src/test/java/ch/ahdis/matchbox/examples/ValidateWithHttpClient.java).
+Validate a resource, here a `Patient` with an error, against the test server:
+
+```java
+--8<-- "matchbox-server/src/test/java/ch/ahdis/matchbox/examples/ValidateWithHttpClient.java:main"
+```
+
+The server answers HTTP 200 with an `OperationOutcome` also when the resource has errors: look at the severity of
+the issues (`error` and `fatal`) to decide if it is valid. When the validation ran, the first issue, with the severity
+`information`, describes it: the profile, the loaded packages and the validation parameters. A request that can't be
+validated, e.g. with an unknown profile or without a resource, also gets HTTP 200, with a single `error` issue that
+says why. The code is from
+[`ValidateWithHttpClient.java`](https://github.com/ahdis/matchbox/blob/main/matchbox-server/src/test/java/ch/ahdis/matchbox/examples/ValidateWithHttpClient.java),
+which the tests of matchbox run.
 
 - From Java code, without a server: [Use matchbox-engine](use-matchbox-engine.md).
 - From the IHE Gazelle EVS Client: [Integrate with Gazelle](integrate-gazelle.md).

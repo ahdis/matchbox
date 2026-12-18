@@ -1,8 +1,8 @@
 2026/12/xx Release 5.0.2
 
 - Documentation: [Validate resources](how-to/validate-resources.md#validate-from-other-tools) has an example in
-  Java that validates with matchbox-server (the HTTP client of the JDK and HAPI FHIR to parse the result); the
-  complete example is `ValidateWithHttpClient` in the tests of matchbox-server, which `MatchboxApiR4Test` runs
+  Java that validates with matchbox-server (the HTTP client of the JDK and HAPI FHIR to parse the result). The page
+  includes the code of `ValidateWithHttpClient` in the tests of matchbox-server, which `MatchboxApiR4Test` runs
 - Docker image: the base image is `eclipse-temurin:25-jre-alpine` (Alpine Linux, `apk upgrade`), not
   `bellsoft/liberica-openjdk-debian:25` (#729). The Debian 12 image had 96 HIGH or CRITICAL findings (31 CVEs) for
   which Debian publishes no fix, one of them CRITICAL (zlib CVE-2023-45853); the Alpine image has none. Images built

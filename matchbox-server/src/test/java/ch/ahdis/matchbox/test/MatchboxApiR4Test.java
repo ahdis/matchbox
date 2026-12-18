@@ -212,26 +212,51 @@ class MatchboxApiR4Test {
 	}
 
 	/**
-	 * The example of the how-to "Validate resources" (plain HttpClient and HAPI to parse the result) works.
+	 * The example of the how-to "Validate resources" (plain HttpClient and HAPI to parse the result) works, and the
+	 * server answers as the how-to says.
 	 */
 	@Test
 	void validateWithHttpClientExample() throws Exception {
-		final String profile = "http://matchbox.health/ig/test/r4/StructureDefinition/practitioner-identifier-required";
+		final String fhirBase = TARGET_SERVER + "/fhir";
 
-		OperationOutcome outcome = ValidateWithHttpClient.validate(this.httpClient, TARGET_SERVER + "/fhir",
+		// the Patient of the how-to: an error, and the first issue describes the validation
+		OperationOutcome outcome = ValidateWithHttpClient.validate(this.httpClient, fhirBase,
+			"""
+			{"resourceType": "Patient", "name": {"family": "Test"}}""", profileCore("Patient"));
+		assertEquals(1, getValidationFailures(outcome));
+		assertEquals(IssueSeverity.INFORMATION, outcome.getIssueFirstRep().getSeverity());
+		assertTrue(outcome.getIssueFirstRep().getDiagnostics().startsWith("Validation for profile"),
+					  outcome.getIssueFirstRep().getDiagnostics());
+		final String patientError = firstError(outcome);
+		assertTrue(patientError.contains("must be a JSON Array"), patientError);
+
+		// a profile of an implementation guide
+		final String profile = "http://matchbox.health/ig/test/r4/StructureDefinition/practitioner-identifier-required";
+		outcome = ValidateWithHttpClient.validate(this.httpClient, fhirBase,
 			"""
 			{"resourceType": "Practitioner"}""", profile);
 		assertEquals(1, getValidationFailures(outcome));
-		final String error = outcome.getIssue().stream()
-			.filter(issue -> issue.getSeverity() == IssueSeverity.ERROR)
-			.findFirst().orElseThrow().getDiagnostics();
-		assertTrue(error.contains("Practitioner.identifier"), error);
+		final String practitionerError = firstError(outcome);
+		assertTrue(practitionerError.contains("Practitioner.identifier"), practitionerError);
 
-		outcome = ValidateWithHttpClient.validate(this.httpClient, TARGET_SERVER + "/fhir",
+		outcome = ValidateWithHttpClient.validate(this.httpClient, fhirBase,
 			"""
 			{"resourceType": "Practitioner", "identifier": [{"system": "urn:oid:2.51.1.3", "value": "7610000050719"}]}""",
 			profile);
 		assertEquals(0, getValidationFailures(outcome));
+
+		// a request that can't be validated also gets HTTP 200, with a single error issue
+		outcome = ValidateWithHttpClient.validate(this.httpClient, fhirBase,
+			"""
+			{"resourceType": "Patient"}""", "http://example.org/StructureDefinition/unknown");
+		assertEquals(1, outcome.getIssue().size());
+		assertEquals(IssueSeverity.ERROR, outcome.getIssueFirstRep().getSeverity());
+	}
+
+	private static String firstError(final OperationOutcome outcome) {
+		return outcome.getIssue().stream()
+			.filter(issue -> issue.getSeverity() == IssueSeverity.ERROR)
+			.findFirst().orElseThrow().getDiagnostics();
 	}
 
 	@Test
