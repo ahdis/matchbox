@@ -245,12 +245,21 @@ class MatchboxApiR4Test {
 			profile);
 		assertEquals(0, getValidationFailures(outcome));
 
-		// a request that can't be validated also gets HTTP 200, with a single error issue
+		// a request that can't be validated also gets HTTP 200, with a single error issue that says why
 		outcome = ValidateWithHttpClient.validate(this.httpClient, fhirBase,
 			"""
 			{"resourceType": "Patient"}""", "http://example.org/StructureDefinition/unknown");
+		assertSingleError(outcome, "not supported by this validator instance");
+
+		outcome = ValidateWithHttpClient.validate(this.httpClient, fhirBase, "", profileCore("Patient"));
+		assertSingleError(outcome, "No content provided");
+	}
+
+	private static void assertSingleError(final OperationOutcome outcome, final String diagnostics) {
 		assertEquals(1, outcome.getIssue().size());
 		assertEquals(IssueSeverity.ERROR, outcome.getIssueFirstRep().getSeverity());
+		assertTrue(outcome.getIssueFirstRep().getDiagnostics().contains(diagnostics),
+					  outcome.getIssueFirstRep().getDiagnostics());
 	}
 
 	private static String firstError(final OperationOutcome outcome) {
