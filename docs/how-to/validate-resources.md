@@ -78,7 +78,7 @@ The parameters are listed in the [web interface reference](../reference/web-inte
 ## Validate from other tools
 
 From Java code, post the resource with the HTTP client of the JDK and parse the result with HAPI FHIR
-(`ca.uhn.hapi.fhir:hapi-fhir-structures-r4`):
+(`ca.uhn.hapi.fhir:hapi-fhir-structures-r4`), with a method like this one in a class of your own:
 
 ```java
 --8<-- "matchbox-server/src/test/java/ch/ahdis/matchbox/examples/ValidateWithHttpClient.java:imports"
