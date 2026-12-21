@@ -61,14 +61,17 @@ jobs:
           TRIVY_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-db:2,public.ecr.aws/aquasecurity/trivy-db:2
           TRIVY_JAVA_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-java-db:1,public.ecr.aws/aquasecurity/trivy-java-db:1
 
+      # Also when Trivy found something, so that the findings of both are known in one run
       - name: Install Grype
         id: grype
+        if: ${{ !cancelled() }}
         uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
 
       # Grype reads other advisory databases than Trivy and doesn't report the same vulnerabilities, e.g. it matches the
       # NVD for a GitHub advisory without the affected versions, which Trivy doesn't report. As for Trivy, only a HIGH
       # or CRITICAL finding with a fix stops the release (--only-fixed)
       - name: Run Grype on Docker image
+        if: ${{ !cancelled() && steps.grype.outcome == 'success' }}
         run: '"$GRYPE" docker:matchbox:scan --only-fixed --by-cve --fail-on high'
         env:
           GRYPE: ${{ steps.grype.outputs.cmd }}
