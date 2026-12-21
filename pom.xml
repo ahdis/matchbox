@@ -65,8 +65,9 @@
         <spring_boot_version>4.0.9</spring_boot_version>
         <!-- Hibernate ORM version of HAPI FHIR, spring-boot-hibernate would bring in a newer hibernate-core -->
         <hibernate_version>7.2.25.Final</hibernate_version>
-        <!-- Tomcat version of Spring Boot, aligned for all embedded Tomcat modules -->
-        <tomcat_version>11.0.27</tomcat_version>
+        <!-- For all embedded Tomcat modules. 11.0.30 instead of the 11.0.27 of Spring Boot 4.0.9, which has
+             CVE-2026-116561, CVE-2026-118028 and others; Spring Boot 4.0.11 has 11.0.30 -->
+        <tomcat_version>11.0.30</tomcat_version>
         <!-- 3.1.6 and later use ognl 3.4 (CVE-2026-113730 in ognl 3.3.4) -->
         <thymeleaf.version>3.1.7.RELEASE</thymeleaf.version>
         <testcontainers_version>1.21.4</testcontainers_version>
