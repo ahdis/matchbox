@@ -1,3 +1,10 @@
+2026/12/xx Release 5.0.3
+
+- Documentation: the [SBOMs](reference/docker-image.md#sbom) of the Docker image, matchbox-server and matchbox-engine,
+  where they are and how to get them, how to check the SBOM of the image for vulnerabilities (Trivy doesn't find the
+  operating system in the SPDX attestation, Grype does), and how to [add an SBOM](how-to/build-custom-image.md#add-an-sbom)
+  to an image built on the Matchbox image
+
 2026/12/21 Release 5.0.2
 
 - Documentation: [Validate resources](how-to/validate-resources.md#validate-from-other-tools) has an example in
