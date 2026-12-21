@@ -8,8 +8,8 @@
   CVE-2026-118028 (CRITICAL) and CVE-2026-116600, CVE-2026-116830, CVE-2026-118233, CVE-2026-118436,
   CVE-2026-117517 and CVE-2026-106012 (HIGH). Grype reports them in the SBOM of the 5.0.2 image, Trivy and Dependabot
   don't: their GitHub advisories don't list the affected versions. Most concern features that matchbox doesn't use
-  (Jakarta Authentication, the `RedirectValve`, the CGI servlet, `security-role-ref`), the others are denial of
-  service issues of HTTP/2, HTTP upgrade and WebSocket. matchbox doesn't enable HTTP/2 (`server.http2.enabled`) or
+  (Jakarta Authentication, the `RedirectValve` and `LoadBalancerDrainingValve`, the CGI servlet,
+  `security-role-ref`), the others are denial of service issues of HTTP/2, HTTP upgrade and WebSocket. matchbox doesn't enable HTTP/2 (`server.http2.enabled`) or
   WebSockets (`hapi.fhir.websocket_enabled`) by default
 - Security scans: the security checks of a pull request, the release workflow and the daily scan of the released
   image also scan the image with [Grype](https://github.com/anchore/grype), in addition to Trivy. A HIGH or CRITICAL
