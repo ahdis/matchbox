@@ -1,8 +1,8 @@
 name: Create a release
 
-# Checks that Trivy finds no HIGH or CRITICAL vulnerability with a fix in the Docker image, then creates the tag and the
-# GitHub release for the version in the POM, with the notes of that version from docs/changelog.md, and starts the Docker,
-# Maven Central and documentation workflows on the new tag.
+# Checks that Trivy and Grype find no HIGH or CRITICAL vulnerability with a fix in the Docker image, then creates the
+# tag and the GitHub release for the version in the POM, with the notes of that version from docs/changelog.md, and
+# starts the Docker, Maven Central and documentation workflows on the new tag.
 # A tag created with the GITHUB_TOKEN doesn't trigger the 'push: tags' workflows, so they're dispatched explicitly.
 
 on:
@@ -20,7 +20,7 @@ permissions:
 jobs:
   # In its own job, so that the build and the scan don't run with the write permissions of the release
   scan:
-    name: Build the Docker image and scan it with Trivy
+    name: Build the Docker image and scan it with Trivy and Grype
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -60,6 +60,18 @@ jobs:
         env:
           TRIVY_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-db:2,public.ecr.aws/aquasecurity/trivy-db:2
           TRIVY_JAVA_DB_REPOSITORY: mirror.gcr.io/aquasec/trivy-java-db:1,public.ecr.aws/aquasecurity/trivy-java-db:1
+
+      - name: Install Grype
+        id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+
+      # Grype reads other advisory databases than Trivy and doesn't report the same vulnerabilities, e.g. it matches the
+      # NVD for a GitHub advisory without the affected versions, which Trivy doesn't report. As for Trivy, only a HIGH
+      # or CRITICAL finding with a fix stops the release (--only-fixed)
+      - name: Run Grype on Docker image
+        run: '"$GRYPE" docker:matchbox:scan --only-fixed --by-cve --fail-on high'
+        env:
+          GRYPE: ${{ steps.grype.outputs.cmd }}
 
   release:
     name: Create the release

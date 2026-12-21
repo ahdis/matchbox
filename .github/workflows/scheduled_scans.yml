@@ -2,8 +2,10 @@ name: Scheduled scan of the released image
 
 # Scans the published Docker image of the newest release every day: vulnerabilities that are found after a release
 # don't show up in the security checks of the branch (security.yml), which scan a new build with the latest OS updates.
-# The findings go to the Security tab (category 'trivy-release'). A finding in the image, or a failure of this workflow,
-# is posted to Zulip.
+# The image is scanned with Trivy and with Grype: they read different advisory databases and don't report the same
+# vulnerabilities (Grype matches the NVD, e.g. a GitHub advisory without the affected versions, which Trivy and
+# Dependabot don't report). The findings go to the Security tab (categories 'trivy-release' and 'grype-release'). A
+# finding in the image, or a failure of this workflow, is posted to Zulip.
 
 on:
   workflow_dispatch:
@@ -11,15 +13,34 @@ on:
     - cron: '30 8 * * *' # Every day at 8h30
 
 jobs:
+  # The newest release, also a pre-release. Its image is in ghcr.io from 5.0.0 on (the release candidates are only in
+  # the Google Artifact Registry): the scans fail until 5.0.0 is released
+  release:
+    name: Find the newest release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+
+    steps:
+      - name: Find the newest release
+        id: release
+        run: |
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft | not)][0].tag_name')
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   scan-image:
-    name: Scan the image of the newest release
+    name: Scan the image of the newest release with Trivy
+    needs: release
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
       security-events: write
     outputs:
-      tag: ${{ steps.release.outputs.tag }}
       findings: ${{ steps.findings.outputs.findings }}
 
     steps:
@@ -29,22 +50,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # The newest release, also a pre-release. Its image is in ghcr.io from 5.0.0 on (the release candidates are only in
-      # the Google Artifact Registry): the scan fails until 5.0.0 is released
-      - name: Find the newest release
-        id: release
-        run: |
-          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.draft | not)][0].tag_name')
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ github.token }}
-
       # The published image is scanned, a new build would already contain the latest OS updates
       - name: Run Trivy vulnerability scanner on the published image
         uses: aquasecurity/trivy-action@8f28faec26515256b6d22074d1d2a8986f4cbd87
         with:
           scan-type: 'image'
-          image-ref: ghcr.io/ahdis/matchbox:${{ steps.release.outputs.tag }}
+          image-ref: ghcr.io/ahdis/matchbox:${{ needs.release.outputs.tag }}
           ignore-unfixed: true
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
@@ -85,14 +96,107 @@ jobs:
           sarif_file: 'trivy-image-results.sarif'
           category: 'trivy-release'
 
+  scan-image-grype:
+    name: Scan the image of the newest release with Grype
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    outputs:
+      findings: ${{ steps.findings.outputs.findings }}
+
+    steps:
+      # upload-sarif reads the repository for the locations of the findings
+      - name: Checkout the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Grype
+        id: grype
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+
+      # Only vulnerabilities with a fix, as the Trivy scan (--only-fixed). --by-cve reports the CVE id where Grype has
+      # one, as Trivy does, instead of the id of the GitHub advisory. The severity is filtered in the next step
+      - name: Run Grype on the published image
+        run: |
+          "$GRYPE" "registry:ghcr.io/ahdis/matchbox:$TAG" --only-fixed --by-cve \
+            -o table -o json=grype-image-results.json -o sarif=grype-image-all.sarif
+        env:
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+          TAG: ${{ needs.release.outputs.tag }}
+
+      # The HIGH and CRITICAL findings, as for Trivy: as Markdown links for Zulip (a CRITICAL one marked with ❕) and as
+      # SARIF for the Security tab. Grype's SARIF has a rule per vulnerability and package, '<id>-<package name>'
+      - name: List the HIGH and CRITICAL findings
+        id: findings
+        run: |
+          jq '[.matches[] | select(.vulnerability.severity == "High" or .vulnerability.severity == "Critical")]' \
+            grype-image-results.json > grype-high.json
+          FINDINGS=$(jq -r '
+            map({id: .vulnerability.id, critical: (.vulnerability.severity == "Critical")})
+            | group_by(.id)
+            | map({id: .[0].id, critical: any(.[]; .critical)})
+            | map((if .critical then "❕" else "" end)
+                  + (if (.id | startswith("CVE-")) then "[\(.id)](https://nvd.nist.gov/vuln/detail/\(.id))"
+                     elif (.id | startswith("GHSA-")) then "[\(.id)](https://github.com/advisories/\(.id))"
+                     else .id end))
+            | join(", ")' grype-high.json)
+          echo "findings=$FINDINGS" >> "$GITHUB_OUTPUT"
+          RULES=$(jq -c 'map(.vulnerability.id + "-" + .artifact.name) | unique' grype-high.json)
+          jq --argjson rules "$RULES" '
+            .runs |= map(
+              .results |= map(select(.ruleId as $id | $rules | index($id)))
+              | .tool.driver.rules |= map(select(.id as $id | $rules | index($id))))' \
+            grype-image-all.sarif > grype-image-results.sarif
+          echo "$(jq length grype-high.json) HIGH or CRITICAL findings with a fix"
+
+      # In its own category, as the Trivy results
+      - name: Upload the Grype results to the GitHub Security tab
+        if: always() && hashFiles('grype-image-results.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: 'grype-image-results.sarif'
+          category: 'grype-release'
+
+      - name: Fail if Grype found a HIGH or CRITICAL vulnerability with a fix
+        if: steps.findings.outputs.findings != ''
+        run: |
+          echo "::error::Grype found HIGH or CRITICAL vulnerabilities with a fix: $FINDINGS"
+          exit 1
+        env:
+          FINDINGS: ${{ steps.findings.outputs.findings }}
+
   zulip:
     name: Post to Zulip
-    needs: [scan-image]
+    needs: [release, scan-image, scan-image-grype]
     if: ${{ failure() }}
     runs-on: ubuntu-latest
     permissions: {}
 
     steps:
+      # The findings of each scanner on a line of their own, a vulnerability can be in both
+      - name: Compose the message
+        id: message
+        run: |
+          if [ -n "$TRIVY" ] || [ -n "$GRYPE" ]; then
+            {
+              echo "message<<EOF"
+              echo "HIGH or CRITICAL vulnerabilities with a fix in matchbox $TAG:"
+              echo "- Trivy: ${TRIVY:-none}"
+              echo "- Grype: ${GRYPE:-none}"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "message=the scheduled scan of the released image failed, without a list of findings" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+          TRIVY: ${{ needs.scan-image.outputs.findings }}
+          GRYPE: ${{ needs.scan-image-grype.outputs.findings }}
+
       - name: Send a stream message to Zulip
         uses: zulip/github-actions-zulip/send-message@v2
         with:
@@ -103,6 +207,6 @@ jobs:
           type: "stream"
           topic: "matchbox release scan"
           content: |
-              ${{ needs.scan-image.outputs.findings != '' && format('HIGH or CRITICAL vulnerabilities with a fix in matchbox {0}: {1}', needs.scan-image.outputs.tag, needs.scan-image.outputs.findings) || 'the scheduled scan of the released image failed, without a list of findings' }}
+              ${{ steps.message.outputs.message }}
 
               see https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}

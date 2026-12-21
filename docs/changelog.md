@@ -11,6 +11,12 @@
   (Jakarta Authentication, the `RedirectValve` and `LoadBalancerDrainingValve`, the CGI servlet,
   `security-role-ref`), the others are denial of service issues of HTTP/2, HTTP upgrade and WebSocket. matchbox
   doesn't enable HTTP/2 (`server.http2.enabled`) or WebSockets (`hapi.fhir.websocket_enabled`) by default
+- Security scans: the release workflow and the daily scan of the released image also scan the image with
+  [Grype](https://github.com/anchore/grype), in addition to Trivy. A HIGH or CRITICAL vulnerability with a fix that
+  Grype finds stops the release, and the daily scan reports it in the Security tab (category `grype-release`) and on
+  Zulip, with the findings of Trivy and Grype on a line each. The scanners read different advisory databases: Grype
+  reported the CVEs of Tomcat 11.0.27 in 5.0.2 (e.g. CVE-2026-116561), whose GitHub advisories don't list the
+  affected versions, so that Trivy and Dependabot don't report them
 - Upgrade to Spring Boot 4.0.11 (from 4.0.9), with Spring Framework 7.0.12 (from 7.0.10) and Micrometer 1.16.10, the
   versions of Spring Boot 4.0.11 (`micrometer-core` and `micrometer-commons` were held at 1.16.7, below the
   `micrometer-observation` of Spring Boot)
