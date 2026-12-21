@@ -1,11 +1,15 @@
-2026/12/xx Release 5.0.2
+2026/12/21 Release 5.0.2
 
 - Documentation: [Validate resources](how-to/validate-resources.md#validate-from-other-tools) has an example in
   Java that validates with matchbox-server (the HTTP client of the JDK and HAPI FHIR to parse the result). The page
   includes the code of `ValidateWithHttpClient` in the tests of matchbox-server, which `MatchboxApiR4Test` runs
 - Docker image: the base image is `eclipse-temurin:25-jre-alpine` (Alpine Linux, `apk upgrade`), not
   `bellsoft/liberica-openjdk-debian:25` (#729). The Debian 12 image had 96 HIGH or CRITICAL findings (31 CVEs) for
-  which Debian publishes no fix, one of them CRITICAL (zlib CVE-2023-45853); the Alpine image has none. Images built
+  which Debian publishes no fix, one of them CRITICAL (zlib CVE-2023-45853); the Alpine image has none. The 5.0.1
+  image also has HIGH findings for which Debian has published an update since, which the daily scan has reported since
+  16 December: shadow-utils CVE-2026-150246 (packages `login` and `passwd`) and expat CVE-2026-113351,
+  CVE-2026-115506, CVE-2026-117610, CVE-2026-118370 and CVE-2026-137992. The image of this release has no Debian
+  packages. Images built
   `FROM ghcr.io/ahdis/matchbox` that use `apt-get`, `bash` or `curl` have to change: Alpine has `apk`, BusyBox `sh`
   and `wget`, and musl instead of glibc. The image has a JRE instead of a JDK, so `jcmd`, `jstack`, `jmap` etc. are no
   longer in it. The health check uses `wget` instead of `curl`. See
@@ -22,6 +26,9 @@
   with 50,000 entries, which matchbox 4 transformed. The defaults stay the same. The limits apply to all
   transformations of the engine, also to `transform(String, String)` and its overloads inherited from
   `ValidationEngine` and to `transformVersion`, which `MatchboxEngine` now overrides
+- Integration tests ([matchbox-int-tests](https://github.com/ahdis/matchbox-int-tests)): the Swiss IGs of December
+  2026, ch-emed 6.0.1, ch-ips 2.0.1 and ch-core 7.0.0, and the released ch-elm 1.16.0 instead of its CI build, which
+  is 1.17.0 now and made the ch-elm test fail since 17 December
 - Security scans: the scan of the code and of the Docker image (`security.yml`) and the daily scan of the released
   image (`scheduled_scans.yml`, HIGH and CRITICAL) report only findings that have a fix again, as the release
   workflow does. Since 5.0.1 they also reported findings without a fix (e.g. Debian packages without an update):
