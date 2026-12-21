@@ -1,3 +1,12 @@
+2026/12/xx Release 5.0.3
+
+- Security scans: the release workflow and the daily scan of the released image also scan the image with
+  [Grype](https://github.com/anchore/grype), in addition to Trivy. A HIGH or CRITICAL vulnerability with a fix that
+  Grype finds stops the release, and the daily scan reports it in the Security tab (category `grype-release`) and on
+  Zulip, with the findings of Trivy and Grype on a line each. The scanners read different advisory databases: Grype
+  reported the CVEs of Tomcat 11.0.27 in 5.0.2 (e.g. CVE-2026-116561), whose GitHub advisories don't list the
+  affected versions, so that Trivy and Dependabot don't report them
+
 2026/12/21 Release 5.0.2
 
 - Documentation: [Validate resources](how-to/validate-resources.md#validate-from-other-tools) has an example in
