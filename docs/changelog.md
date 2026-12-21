@@ -1,15 +1,19 @@
 2026/12/xx Release 5.0.3
 
-- Upgrade to Spring Boot 4.0.11 (from 4.0.9), with Spring Framework 7.0.12 (from 7.0.10) and Micrometer 1.16.10, the
-  versions of Spring Boot 4.0.11 (`micrometer-core` and `micrometer-commons` were held at 1.16.7, below the
-  `micrometer-observation` of Spring Boot)
+- Documentation: the [SBOMs](reference/docker-image.md#sbom) of the Docker image, matchbox-server and matchbox-engine,
+  where they are and how to get them, how to check the SBOM of the image for vulnerabilities (Trivy doesn't find the
+  operating system in the SPDX attestation, Grype does), and how to [add an SBOM](how-to/build-custom-image.md#add-an-sbom)
+  to an image built on the Matchbox image
 - Security: Tomcat 11.0.30 (from 11.0.27), the version of Spring Boot 4.0.11, fixes CVE-2026-116561 and
   CVE-2026-118028 (CRITICAL) and CVE-2026-116600, CVE-2026-116830, CVE-2026-118233, CVE-2026-118436,
   CVE-2026-117517 and CVE-2026-106012 (HIGH). Grype reports them in the SBOM of the 5.0.2 image, Trivy and Dependabot
   don't: their GitHub advisories don't list the affected versions. Most concern features that matchbox doesn't use
   (Jakarta Authentication, the `RedirectValve` and `LoadBalancerDrainingValve`, the CGI servlet,
-  `security-role-ref`), the others are denial of service issues of HTTP/2, HTTP upgrade and WebSocket. matchbox doesn't enable HTTP/2 (`server.http2.enabled`) or
-  WebSockets (`hapi.fhir.websocket_enabled`) by default
+  `security-role-ref`), the others are denial of service issues of HTTP/2, HTTP upgrade and WebSocket. matchbox
+  doesn't enable HTTP/2 (`server.http2.enabled`) or WebSockets (`hapi.fhir.websocket_enabled`) by default
+- Upgrade to Spring Boot 4.0.11 (from 4.0.9), with Spring Framework 7.0.12 (from 7.0.10) and Micrometer 1.16.10, the
+  versions of Spring Boot 4.0.11 (`micrometer-core` and `micrometer-commons` were held at 1.16.7, below the
+  `micrometer-observation` of Spring Boot)
 
 2026/12/21 Release 5.0.2
 

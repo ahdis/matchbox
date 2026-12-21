@@ -96,19 +96,61 @@ The image declares a `HEALTHCHECK` that calls `HEALTHCHECK_URL` every 10 seconds
 
 ## Software Bill of Materials (SBOM) {: #sbom}
 
-The image has an SBOM attestation (SPDX, the operating system packages and the Java libraries) for each platform:
+Each release from Matchbox 5.0.0 on publishes the SBOMs of the Docker image, of matchbox-server and of
+matchbox-engine. They are public, no account is needed to get them.
+
+| SBOM                | Format     | Contents                                                     | Where                                                                                       |
+|---------------------|------------|--------------------------------------------------------------|---------------------------------------------------------------------------------------------|
+| Docker image        | SPDX 2.3   | the operating system packages (Alpine), the Java runtime and the Java libraries, for each platform | attestation of the image in `ghcr.io/ahdis/matchbox:<tag>`                                  |
+| matchbox-server     | CycloneDX  | the Java libraries in `matchbox.jar`                         | asset `matchbox-server-<version>.cdx.json` of the [GitHub release](https://github.com/ahdis/matchbox/releases), and `/matchboxv3/actuator/sbom/application` of a running server |
+| matchbox-engine     | CycloneDX  | the Java libraries of the library                            | Maven Central, `matchbox-engine-<version>-cyclonedx.json` next to the jar                   |
+
+Only the SBOM of the image contains the operating system and the Java runtime of the container, for example the Alpine
+packages that a CVE of the operating system affects.
+
+### The SBOM of the image
+
+The attestation is read with Docker's `buildx`, here the SBOM of `linux/amd64` of the image of 5.0.2 to a file:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/ahdis/matchbox:<tag> --format '{{ json .SBOM }}'
+docker buildx imagetools inspect ghcr.io/ahdis/matchbox:v5.0.2 \
+  --format '{{ json (index .SBOM "linux/amd64").SPDX }}' > matchbox-5.0.2.spdx.json
 ```
 
-The SBOM of the server (CycloneDX, the Java libraries in `matchbox.jar`) is
+Without the `index`, `--format '{{ json .SBOM }}'` prints the SBOMs of all platforms, keyed by the platform.
 
-- provided by a running server: `/matchboxv3/actuator/sbom/application`
-- an asset of each [GitHub release](https://github.com/ahdis/matchbox/releases): `matchbox-server-<version>.cdx.json`
+To check the SBOM for known vulnerabilities, use a scanner that reads the operating system from it, such as
+[Grype](https://github.com/anchore/grype): `grype sbom:matchbox-5.0.2.spdx.json`. Trivy doesn't find the operating
+system in this SBOM and checks only the Java libraries (`trivy sbom` warns `Unsupported os`). With Trivy, scan the
+image itself, or create a CycloneDX SBOM of the image with Trivy and scan that:
 
-The SBOM of matchbox-engine is published to Maven Central with the library
-(`matchbox-engine-<version>-cyclonedx.json`).
+```bash
+trivy image ghcr.io/ahdis/matchbox:v5.0.2
+trivy image --format cyclonedx --output matchbox-5.0.2.cdx.json ghcr.io/ahdis/matchbox:v5.0.2
+trivy sbom matchbox-5.0.2.cdx.json
+```
+
+Scanners don't always report the same vulnerabilities, since they read different advisory databases. For example, a
+GitHub advisory without the affected versions of a package is found by Grype (from the NVD) but not by Trivy.
+
+### The SBOM of matchbox-server and matchbox-engine
+
+```bash
+# from the GitHub release
+curl -LO https://github.com/ahdis/matchbox/releases/download/v5.0.2/matchbox-server-5.0.2.cdx.json
+# from a running server, the version it runs
+curl -o matchbox-server.cdx.json http://localhost:8080/matchboxv3/actuator/sbom/application
+# from Maven Central
+curl -O https://repo1.maven.org/maven2/health/matchbox/matchbox-engine/5.0.2/matchbox-engine-5.0.2-cyclonedx.json
+```
+
+The actuator endpoint is only there if the actuator endpoints are exposed (`management.endpoints.web.exposure`, all
+of them in the default configuration), see [Monitor Matchbox](../how-to/monitor-matchbox.md).
+
+### Images built on the Matchbox image
+
+An image built `FROM ghcr.io/ahdis/matchbox` doesn't inherit the attestation: build it with its own SBOM, see
+[Build an image with pre-installed packages](../how-to/build-custom-image.md#add-an-sbom).
 
 ## Sample configurations
 
