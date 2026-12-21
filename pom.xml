@@ -60,13 +60,13 @@
         <jackson_annotations_version>2.22</jackson_annotations_version>
         <okhttp_version>5.4.0</okhttp_version>
         <log4j_to_slf4j_version>2.26.1</log4j_to_slf4j_version>
-        <spring_version>7.0.10</spring_version>
-        <spring_context_version>7.0.10</spring_context_version>
-        <spring_boot_version>4.0.9</spring_boot_version>
+        <spring_version>7.0.12</spring_version>
+        <spring_context_version>7.0.12</spring_context_version>
+        <spring_boot_version>4.0.11</spring_boot_version>
         <!-- Hibernate ORM version of HAPI FHIR, spring-boot-hibernate would bring in a newer hibernate-core -->
         <hibernate_version>7.2.25.Final</hibernate_version>
-        <!-- For all embedded Tomcat modules. 11.0.30 instead of the 11.0.27 of Spring Boot 4.0.9, which has
-             CVE-2026-116561, CVE-2026-118028 and others; Spring Boot 4.0.11 has 11.0.30 -->
+        <!-- Tomcat version of Spring Boot, aligned for all embedded Tomcat modules (HAPI FHIR brings in
+             tomcat-embed-el) -->
         <tomcat_version>11.0.30</tomcat_version>
         <!-- 3.1.6 and later use ognl 3.4 (CVE-2026-113730 in ognl 3.3.4) -->
         <thymeleaf.version>3.1.7.RELEASE</thymeleaf.version>
@@ -97,7 +97,7 @@
         <apache_poi_version>5.5.1</apache_poi_version>
         <langchain4j_version>1.19.0</langchain4j_version>
         <spring_ai_mcp_version>2.0.0</spring_ai_mcp_version>
-        <micrometer_version>1.16.7</micrometer_version>
+        <micrometer_version>1.16.10</micrometer_version>
         <spring_boot_telemetry_version>2.34.0</spring_boot_telemetry_version>
 
         <excludePackageNames>org.hl7.*:ca.uhn.*</excludePackageNames>
