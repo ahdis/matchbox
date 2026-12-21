@@ -5,7 +5,8 @@
   CVE-2026-117517 and CVE-2026-106012 (HIGH). Grype reports them in the SBOM of the 5.0.2 image, Trivy and Dependabot
   don't: their GitHub advisories don't list the affected versions. Most concern features that matchbox doesn't use
   (Jakarta Authentication, the `RedirectValve`, the CGI servlet, `security-role-ref`), the others are denial of
-  service issues of HTTP/2, HTTP upgrade and WebSocket
+  service issues of HTTP/2, HTTP upgrade and WebSocket. matchbox doesn't enable HTTP/2 (`server.http2.enabled`) or
+  WebSockets (`hapi.fhir.websocket_enabled`) by default
 
 2026/12/21 Release 5.0.2
 
