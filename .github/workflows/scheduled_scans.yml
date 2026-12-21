@@ -2,10 +2,9 @@ name: Scheduled scan of the released image
 
 # Scans the published Docker image of the newest release every day: vulnerabilities that are found after a release
 # don't show up in the security checks of the branch (security.yml), which scan a new build with the latest OS updates.
-# The image is scanned with Trivy and with Grype: they read different advisory databases and don't report the same
-# vulnerabilities (Grype matches the NVD, e.g. a GitHub advisory without the affected versions, which Trivy and
-# Dependabot don't report). The findings go to the Security tab (categories 'trivy-release' and 'grype-release'). A
-# finding in the image, or a failure of this workflow, is posted to Zulip.
+# The image is scanned with Trivy and with Grype, which don't report the same vulnerabilities (see
+# .github/scripts/grype-high.sh). The findings go to the Security tab (categories 'trivy-release' and 'grype-release').
+# A finding in the image, or a failure of this workflow, is posted to Zulip.
 
 on:
   workflow_dispatch:

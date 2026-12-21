@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# Grype scans the Docker image in addition to Trivy (security.yml, release.yml, scheduled_scans.yml): the two read
+# different advisory databases and don't report the same vulnerabilities. Grype matches the NVD, e.g. for a GitHub
+# advisory without the affected versions, which Trivy and Dependabot don't report (Tomcat 11.0.27 in matchbox 5.0.2).
+#
 # Filters the results of Grype (run with -o json=<json> -o sarif=<sarif>) to the HIGH and CRITICAL findings, as Trivy is
 # run with --severity CRITICAL,HIGH: writes them as SARIF to <out>, for the Security tab, and prints them as Markdown
 # links for Zulip (a CVE to the NVD, a GitHub advisory to github.com/advisories, a CRITICAL one marked with ❕), or an
@@ -6,8 +10,8 @@
 #
 # Usage: grype-high.sh <json> <sarif> <out>
 #
-# Grype's SARIF has a rule per vulnerability and package, '<id>-<package name>'. Without a finding, it has no 'rules' and
-# 'results', the filter then writes empty lists.
+# Grype's SARIF has a rule per vulnerability and package, '<id>-<package name>'. Without a finding, it has no 'rules',
+# the filter then writes an empty list.
 set -euo pipefail
 
 JSON=$1

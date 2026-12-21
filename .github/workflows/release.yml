@@ -67,9 +67,8 @@ jobs:
         if: ${{ !cancelled() }}
         uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
 
-      # Grype reads other advisory databases than Trivy and doesn't report the same vulnerabilities, e.g. it matches the
-      # NVD for a GitHub advisory without the affected versions, which Trivy doesn't report. As for Trivy, only a HIGH
-      # or CRITICAL finding with a fix stops the release (--only-fixed)
+      # Grype in addition to Trivy, see .github/scripts/grype-high.sh. As for Trivy, only a HIGH or CRITICAL finding
+      # with a fix stops the release (--only-fixed)
       - name: Run Grype on Docker image
         if: ${{ !cancelled() && steps.grype.outcome == 'success' }}
         run: '"$GRYPE" docker:matchbox:scan --only-fixed --by-cve --fail-on high'
