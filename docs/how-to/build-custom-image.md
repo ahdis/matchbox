@@ -41,8 +41,10 @@ Matchbox image:
 docker buildx build --sbom=true -t registry.example.org/my-matchbox:1.0.0 --push .
 ```
 
-Push the image with the build: with `--load`, Docker keeps the attestation only if it uses the containerd image store.
-In GitHub Actions, set `sbom: true` in `docker/build-push-action` or in Docker's reusable workflow
+The builder has to support attestations: the default `docker` driver only with the containerd image store of Docker,
+otherwise create a `docker-container` builder (`docker buildx create --use --driver docker-container`). Push the image
+with the build: with `--load`, Docker keeps the attestation only if it uses the containerd image store. In GitHub
+Actions, set `sbom: true` in `docker/build-push-action` or in Docker's reusable workflow
 `docker/github-builder`.
 
 Alternatively, create an SBOM of the built image and publish it with the image, e.g. as an asset of a release:
