@@ -136,7 +136,7 @@ These workflows run on every pull request to `main` and must pass:
 | _Integration tests_     | The tests of [matchbox-int-tests](https://github.com/ahdis/matchbox-int-tests), against the version being built  |
 | _Javadoc test_          | That the Javadoc can be generated                                                                                 |
 | _Test the Angular GUI_  | That the frontend can be built                                                                                    |
-| _Security checks_       | The analysis of the Java code with CodeQL and of the dependencies with Trivy                                     |
+| _Security checks_       | CodeQL for the Java code, Trivy for the dependencies, Trivy and Grype for the Docker image (Security tab)         |
 
 Run the tests locally before you push (see [Run the tests](#run-the-tests)).
 

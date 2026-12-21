@@ -6,10 +6,10 @@ description: Make a new matchbox release (e.g. 5.0.1) - bump the version in the 
 # Making a matchbox release
 
 A release is one PR that only sets the version and the release date, then the `Create a release` workflow
-(`.github/workflows/release.yml`), which builds the Docker image and scans it with Trivy, creates the tag `vX.Y.Z` and
-the GitHub release with the notes of the version from `docs/changelog.md`, and starts the Docker (`googleregistry.yml`),
-Maven Central (`central_repository.yml`) and documentation (`documentation.yml`) workflows on the tag. A HIGH or CRITICAL vulnerability with a fix stops the
-release before anything is published.
+(`.github/workflows/release.yml`), which builds the Docker image and scans it with Trivy and Grype, creates the tag
+`vX.Y.Z` and the GitHub release with the notes of the version from `docs/changelog.md`, and starts the Docker
+(`googleregistry.yml`), Maven Central (`central_repository.yml`) and documentation (`documentation.yml`) workflows on
+the tag. A HIGH or CRITICAL vulnerability with a fix stops the release before anything is published.
 
 The user asking for a release authorizes the whole procedure (PR, merge, release workflow). Stop and ask if a check
 fails, if `main` has unexpected changes, or if the version isn't obvious.
@@ -26,6 +26,12 @@ mvn -q help:evaluate -Dexpression=project.version -DforceStdout --batch-mode --n
 head -1 docs/changelog.md                                # e.g. "2026/11/xx Release 5.0.0"
 gh run list --repo ahdis/matchbox --commit $(git rev-parse HEAD)   # all green?
 gh pr list --repo ahdis/matchbox --state open            # anything the user may want in the release?
+# HIGH or CRITICAL findings of the image scans of main (Trivy, Grype): they don't fail the checks, but the release
+# workflow stops for one
+gh api --paginate "repos/ahdis/matchbox/code-scanning/alerts?state=open&ref=refs/heads/main&per_page=100" \
+  --jq '.[] | select(.most_recent_instance.category | test("image"))
+    | select(.rule.security_severity_level == "high" or .rule.security_severity_level == "critical")
+    | [.tool.name, .rule.id, .rule.security_severity_level] | @tsv'
 ```
 
 The version to release is the one of the top section of `docs/changelog.md` (it's added with an `xx` day while the

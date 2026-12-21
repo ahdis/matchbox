@@ -161,7 +161,7 @@ jobs:
           category: 'trivy-fs'
 
   test-trivy-docker-image:
-    name: Build Docker image and scan with Trivy
+    name: Build Docker image and scan with Trivy and Grype
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -214,3 +214,27 @@ jobs:
         with:
           sarif_file: 'trivy-image-results.sarif'
           category: 'trivy-image'
+
+      # Grype in addition to Trivy, see .github/scripts/grype-high.sh. As for Trivy, the findings go to the Security tab
+      # and don't fail the check; the release workflow stops for a HIGH or CRITICAL finding with a fix of either (the
+      # release skill checks the open alerts before a release). Also when the Trivy steps failed
+      - name: Install Grype
+        id: grype
+        if: ${{ !cancelled() }}
+        uses: anchore/scan-action/download-grype@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+
+      - name: Run Grype on Docker image
+        if: ${{ !cancelled() && steps.grype.outcome == 'success' }}
+        run: |
+          "$GRYPE" docker:matchbox:scan --only-fixed --by-cve \
+            -o table -o json=grype-image-results.json -o sarif=grype-image-all.sarif
+          .github/scripts/grype-high.sh grype-image-results.json grype-image-all.sarif grype-image-results.sarif
+        env:
+          GRYPE: ${{ steps.grype.outputs.cmd }}
+
+      - name: Upload Grype Docker image scan results to GitHub Security tab
+        if: ${{ !cancelled() && hashFiles('grype-image-results.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: 'grype-image-results.sarif'
+          category: 'grype-image'
