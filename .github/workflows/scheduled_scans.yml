@@ -128,30 +128,12 @@ jobs:
           GRYPE: ${{ steps.grype.outputs.cmd }}
           TAG: ${{ needs.release.outputs.tag }}
 
-      # The HIGH and CRITICAL findings, as for Trivy: as Markdown links for Zulip (a CRITICAL one marked with ❕) and as
-      # SARIF for the Security tab. Grype's SARIF has a rule per vulnerability and package, '<id>-<package name>'
+      # The HIGH and CRITICAL findings, as SARIF for the Security tab and as Markdown links for Zulip
       - name: List the HIGH and CRITICAL findings
         id: findings
         run: |
-          jq '[.matches[] | select(.vulnerability.severity == "High" or .vulnerability.severity == "Critical")]' \
-            grype-image-results.json > grype-high.json
-          FINDINGS=$(jq -r '
-            map({id: .vulnerability.id, critical: (.vulnerability.severity == "Critical")})
-            | group_by(.id)
-            | map({id: .[0].id, critical: any(.[]; .critical)})
-            | map((if .critical then "❕" else "" end)
-                  + (if (.id | startswith("CVE-")) then "[\(.id)](https://nvd.nist.gov/vuln/detail/\(.id))"
-                     elif (.id | startswith("GHSA-")) then "[\(.id)](https://github.com/advisories/\(.id))"
-                     else .id end))
-            | join(", ")' grype-high.json)
+          FINDINGS=$(.github/scripts/grype-high.sh grype-image-results.json grype-image-all.sarif grype-image-results.sarif)
           echo "findings=$FINDINGS" >> "$GITHUB_OUTPUT"
-          RULES=$(jq -c 'map(.vulnerability.id + "-" + .artifact.name) | unique' grype-high.json)
-          jq --argjson rules "$RULES" '
-            .runs |= map(
-              .results |= map(select(.ruleId as $id | $rules | index($id)))
-              | .tool.driver.rules |= map(select(.id as $id | $rules | index($id))))' \
-            grype-image-all.sarif > grype-image-results.sarif
-          echo "$(jq length grype-high.json) HIGH or CRITICAL findings with a fix"
 
       # In its own category, as the Trivy results
       - name: Upload the Grype results to the GitHub Security tab
@@ -177,16 +159,22 @@ jobs:
     permissions: {}
 
     steps:
-      # The findings of each scanner on a line of their own, a vulnerability can be in both
+      # The findings of each scanner on a line of their own, a vulnerability can be in both. A scan without findings
+      # that failed for another reason (e.g. the download of its database) is reported as failed, not as 'none'
       - name: Compose the message
         id: message
         run: |
+          result() {
+            if [ -n "$2" ]; then echo "$2"
+            elif [ "$1" = success ]; then echo "none"
+            else echo "the scan failed, see the run"; fi
+          }
           if [ -n "$TRIVY" ] || [ -n "$GRYPE" ]; then
             {
               echo "message<<EOF"
               echo "HIGH or CRITICAL vulnerabilities with a fix in matchbox $TAG:"
-              echo "- Trivy: ${TRIVY:-none}"
-              echo "- Grype: ${GRYPE:-none}"
+              echo "- Trivy: $(result "$TRIVY_RESULT" "$TRIVY")"
+              echo "- Grype: $(result "$GRYPE_RESULT" "$GRYPE")"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           else
@@ -195,7 +183,9 @@ jobs:
         env:
           TAG: ${{ needs.release.outputs.tag }}
           TRIVY: ${{ needs.scan-image.outputs.findings }}
+          TRIVY_RESULT: ${{ needs.scan-image.result }}
           GRYPE: ${{ needs.scan-image-grype.outputs.findings }}
+          GRYPE_RESULT: ${{ needs.scan-image-grype.result }}
 
       - name: Send a stream message to Zulip
         uses: zulip/github-actions-zulip/send-message@v2
