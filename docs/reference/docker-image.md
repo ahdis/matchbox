@@ -101,7 +101,7 @@ matchbox-engine. They are public, no account is needed to get them.
 
 | SBOM                | Format     | Contents                                                     | Where                                                                                       |
 |---------------------|------------|--------------------------------------------------------------|---------------------------------------------------------------------------------------------|
-| Docker image        | SPDX 2.3   | the operating system packages (Alpine), the Java runtime and the Java libraries, for each platform | attestation of the image in `ghcr.io/ahdis/matchbox:<tag>`                                  |
+| Docker image        | SPDX 2.3   | the operating system packages (Alpine from 5.0.2 on, Debian before), the Java runtime and the Java libraries, for each platform | attestation of the image in `ghcr.io/ahdis/matchbox:<tag>`                                  |
 | matchbox-server     | CycloneDX  | the Java libraries in `matchbox.jar`                         | asset `matchbox-server-<version>.cdx.json` of the [GitHub release](https://github.com/ahdis/matchbox/releases), and `/matchboxv3/actuator/sbom/application` of a running server |
 | matchbox-engine     | CycloneDX  | the Java libraries of the library                            | Maven Central, `matchbox-engine-<version>-cyclonedx.json` next to the jar                   |
 
@@ -144,8 +144,10 @@ curl -o matchbox-server.cdx.json http://localhost:8080/matchboxv3/actuator/sbom/
 curl -O https://repo1.maven.org/maven2/health/matchbox/matchbox-engine/5.0.2/matchbox-engine-5.0.2-cyclonedx.json
 ```
 
-The actuator endpoint is only there if the actuator endpoints are exposed (`management.endpoints.web.exposure`, all
-of them in the default configuration), see [Monitor Matchbox](../how-to/monitor-matchbox.md).
+The actuator endpoint is there if it is exposed (`management.endpoints.web.exposure.include`, all endpoints in the
+default configuration). When you restrict the exposed endpoints (see
+[Restrict access](../how-to/secure-production-deployment.md#restrict-access)), add `sbom` to the list to keep it, e.g.
+`health,info,metrics,sbom`.
 
 ### Images built on the Matchbox image
 
