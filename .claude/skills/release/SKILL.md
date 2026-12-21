@@ -6,7 +6,7 @@ description: Make a new matchbox release (e.g. 5.0.1) - bump the version in the 
 # Making a matchbox release
 
 A release is one PR that only sets the version and the release date, then the `Create a release` workflow
-(`.github/workflows/release.yml`), which builds the Docker image and scans it with Trivy, creates the tag `vX.Y.Z` and
+(`.github/workflows/release.yml`), which builds the Docker image and scans it with Trivy and Grype, creates the tag `vX.Y.Z` and
 the GitHub release with the notes of the version from `docs/changelog.md`, and starts the Docker (`googleregistry.yml`),
 Maven Central (`central_repository.yml`) and documentation (`documentation.yml`) workflows on the tag. A HIGH or CRITICAL vulnerability with a fix stops the
 release before anything is published.
