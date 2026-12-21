@@ -97,6 +97,8 @@
         <apache_poi_version>5.5.1</apache_poi_version>
         <langchain4j_version>1.19.0</langchain4j_version>
         <spring_ai_mcp_version>2.0.0</spring_ai_mcp_version>
+        <!-- Micrometer version of Spring Boot, keep it in step with spring_boot_version: micrometer-observation comes from
+             Spring Boot, micrometer-core and micrometer-commons are managed here -->
         <micrometer_version>1.16.10</micrometer_version>
         <spring_boot_telemetry_version>2.34.0</spring_boot_telemetry_version>
 
@@ -728,13 +730,13 @@
             </dependency>
 
             <dependency>
-                <!-- Upgraded to fix vulnerabilities -->
+                <!-- The Micrometer version of Spring Boot, see micrometer_version -->
                 <groupId>io.micrometer</groupId>
                 <artifactId>micrometer-core</artifactId>
                 <version>${micrometer_version}</version>
             </dependency>
             <dependency>
-                <!-- Upgraded to fix vulnerabilities -->
+                <!-- The Micrometer version of Spring Boot, see micrometer_version -->
                 <groupId>io.micrometer</groupId>
                 <artifactId>micrometer-commons</artifactId>
                 <version>${micrometer_version}</version>
