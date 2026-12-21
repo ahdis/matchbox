@@ -161,7 +161,7 @@ jobs:
           category: 'trivy-fs'
 
   test-trivy-docker-image:
-    name: Build Docker image and scan with Trivy
+    name: Build Docker image and scan with Trivy and Grype
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -215,9 +215,9 @@ jobs:
           sarif_file: 'trivy-image-results.sarif'
           category: 'trivy-image'
 
-      # Grype reads other advisory databases than Trivy and doesn't report the same vulnerabilities, e.g. it matches the
-      # NVD for a GitHub advisory without the affected versions, which Trivy doesn't report. The release workflow stops
-      # for a HIGH or CRITICAL finding of either; this shows it on the pull request. Also when the Trivy steps failed
+      # Grype in addition to Trivy, see .github/scripts/grype-high.sh. As for Trivy, the findings go to the Security tab
+      # and don't fail the check; the release workflow stops for a HIGH or CRITICAL finding with a fix of either (the
+      # release skill checks the open alerts before a release). Also when the Trivy steps failed
       - name: Install Grype
         id: grype
         if: ${{ !cancelled() }}
