@@ -1,4 +1,4 @@
-2026/12/xx Release 5.0.3
+2026/12/22 Release 5.0.3
 
 - Documentation: the [SBOMs](reference/docker-image.md#sbom) of the Docker image, matchbox-server and matchbox-engine,
   where they are and how to get them, how to check the SBOM of the image for vulnerabilities (Trivy doesn't find the
