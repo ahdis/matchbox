@@ -1,0 +1,4 @@
+# Java sources use LF line endings in the repository and in every working copy, also on Windows with
+# core.autocrlf=true, like org.hl7.fhir.core: the patched core classes are merged with the core files, see
+# udpatecoreversion.md
+*.java text eol=lf

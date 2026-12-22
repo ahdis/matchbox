@@ -1,3 +1,9 @@
+2026/12/xx Release 5.0.4
+
+- Build: a `.gitattributes` keeps the Java sources at LF line endings in every working copy, also on Windows with
+  `core.autocrlf=true`, as org.hl7.fhir.core does since hapifhir/org.hl7.fhir.core#2958. The guide for the core update
+  (`udpatecoreversion.md`) says for which core releases the line endings still have to be converted (#728)
+
 2026/12/22 Release 5.0.3
 
 - Documentation: the [SBOMs](reference/docker-image.md#sbom) of the Docker image, matchbox-server and matchbox-engine,

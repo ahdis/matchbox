@@ -108,9 +108,13 @@ git merge-file -p $MATCHBOX_FILE /tmp/base.java /tmp/theirs.java > /tmp/merged.j
 
 - A patch that is done upstream is either merged without a difference to the new release or shows up as a conflict
   (take the upstream side and drop the patch).
-- Some core files have CRLF line endings, the matchbox copies LF: strip the CRs of base and theirs before merging.
-  With `core.autocrlf=true` (Windows) the working copies of the matchbox files are CRLF too: take ours from the index
-  (`git show HEAD:$MATCHBOX_FILE | tr -d '\r'`), otherwise every line conflicts.
+- Line endings: the matchbox files are LF, also in the working copies on Windows (`.gitattributes`). The core files are
+  LF in the releases after 7.0.10 (hapifhir/org.hl7.fhir.core#2958), some are CRLF in 7.0.10 and older. For an update
+  from 7.0.10 or older, strip the CRs of base and theirs (`git show 7.0.10:$FILE | tr -d '\r' > /tmp/base.java`),
+  otherwise every line conflicts.
+- A Windows working copy checked out before matchbox had a `.gitattributes` keeps its CRLF `.java` files until they
+  are checked out again. In Git Bash, with no uncommitted changes to `.java` files (they would be lost):
+  `git ls-files -z '*.java' | xargs -0 rm && git checkout -- '*.java'`.
 - A file whose patches are all done upstream is removed from matchbox and from `updatehapi.sh` (e.g.
   `CanonicalResourceProxy.java` in 7.0.7).
 - Count the `matchbox patch` markers per file before and after, and check the new core release notes for changes in
