@@ -108,10 +108,15 @@ mounted an empty directory or volume: the source isn't a path (`-v config:/confi
 virtual machine of Docker on macOS or Windows doesn't share it with the host (Docker Desktop: _Settings_ › _Resources_ ›
 _File sharing_; Colima shares only the home directory by default).
 
-With a single file mounted, `docker exec matchbox ls -l /config` lists `application.yaml` as a directory if the file
-didn't exist on the host: Docker created an empty directory in its place, also on the host (`my-matchbox.yaml` is
-then a directory), and Matchbox starts with its defaults. Remove the container and the directory
-(`rmdir my-matchbox.yaml`), create the file and start the container again.
+With a single file mounted, `docker exec matchbox ls -l /config` lists `application.yaml` as a directory when Docker
+didn't find the file, and Matchbox starts with its defaults:
+
+- the file doesn't exist: Docker created an empty directory in its place, also on the host (`my-matchbox.yaml` is
+  then a directory). Remove the container and the directory (`docker rm -f matchbox`, `rmdir my-matchbox.yaml`),
+  create the file and start the container again;
+- the file exists, but the virtual machine of Docker doesn't share its directory (see above): the directory exists
+  only in the virtual machine. Move the file to a shared directory, or share its directory, and start the container
+  again (`docker rm -f matchbox` first).
 
 ### Single parameters
 
