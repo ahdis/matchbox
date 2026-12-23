@@ -37,7 +37,7 @@ sample configurations for different use cases (Swiss IGs, IPS, CDA, Gazelle, …
 ### Example: your own `application.yaml` {: #own-application-yaml}
 
 Create a directory `config` with a file `application.yaml`, here with the International Patient Summary and tx.fhir.org
-as terminology server:
+as terminology server (the configuration of the tutorial [Run your own Matchbox](../tutorials/run-your-own-matchbox.md)):
 
 ```yaml
 hapi:
@@ -96,12 +96,13 @@ services:
 Matchbox starts with its default configuration, without an error, if it doesn't find `/config/application.yaml`.
 Check that it has read your file:
 
-- the log shows the terminology server of the file (`docker logs matchbox | grep "Terminology server"` shows
+- `docker exec matchbox cat /config/application.yaml` shows the content of your file;
+- if the file sets `txServer`, the log shows it (`docker logs matchbox | grep "Terminology server"` shows
   `Terminology server http://tx.fhir.org`, not `Terminology server n/a`), once the implementation guides are installed;
 - the implementation guides of the file are listed at
   [http://localhost:8080/matchboxv3/fhir/ImplementationGuide](http://localhost:8080/matchboxv3/fhir/ImplementationGuide)
   (with a database kept from an earlier start, the list also shows the implementation guides installed then: rely on
-  the log line).
+  the other checks).
 
 If not, Docker didn't mount your file. `docker exec matchbox ls -l /config` then shows an empty `/config`, or
 `application.yaml` as a directory, when:
