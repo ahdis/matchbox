@@ -14,8 +14,9 @@ hapi:
         name: hl7.fhir.r5.core
         version: 5.0.0
         url: classpath:/hl7.fhir.r5.core.tgz
-      # an R5 package that isn't a core package, for the core API (see MatchboxApiR5onR4Test): the version of
-      # MatchboxEngine.PACKAGE_R5_UV_EXTENSIONS, bundled with matchbox-engine
+      # an R5 package that isn't a core package, for the core API (see MatchboxApiR5onR4Test), and its dependency: the
+      # packages bundled with matchbox-engine, the versions of MatchboxEngine.PACKAGE_R5_TERMINOLOGY and
+      # PACKAGE_R5_UV_EXTENSIONS
       fhir_terminology_r5:
         name: hl7.terminology.r5
         version: 7.5.0
