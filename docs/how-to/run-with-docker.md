@@ -83,6 +83,7 @@ With Docker Compose, the same in a `docker-compose.yml` next to the `config` dir
 services:
   matchbox:
     image: ghcr.io/ahdis/matchbox:latest
+    container_name: matchbox
     ports:
       - "8080:8080"
     mem_limit: 4g
@@ -102,21 +103,18 @@ Check that it has read your file:
   (with a database kept from an earlier start, the list also shows the implementation guides installed then: rely on
   the log line).
 
-If not, list the directory in the container with `docker exec matchbox ls -l /config`. When it is empty, Docker
-mounted an empty directory or volume: the source isn't a path (`-v config:/config` mounts a volume named `config`, use
-`"${PWD}/config"`), it doesn't exist, or the
-virtual machine of Docker on macOS or Windows doesn't share it with the host (Docker Desktop: _Settings_ › _Resources_ ›
-_File sharing_; Colima shares only the home directory by default).
+If not, Docker didn't mount your file. `docker exec matchbox ls -l /config` then shows an empty `/config`, or
+`application.yaml` as a directory, when:
 
-With a single file mounted, `docker exec matchbox ls -l /config` lists `application.yaml` as a directory when Docker
-didn't find the file, and Matchbox starts with its defaults:
+- the source isn't a path: `-v config:/config` (or `-v my-matchbox.yaml:…`) mounts a named volume; use
+  `"${PWD}/config"`;
+- the source doesn't exist: Docker creates an empty directory in its place;
+- the virtual machine of Docker on macOS or Windows doesn't share the directory with the host (Docker Desktop:
+  _Settings_ › _Resources_ › _File sharing_; Colima shares only the home directory by default). Depending on the
+  runtime, Docker refuses to start the container or mounts an empty directory.
 
-- the file doesn't exist: Docker created an empty directory in its place, also on the host (`my-matchbox.yaml` is
-  then a directory). Remove the container and the directory (`docker rm -f matchbox`, `rmdir my-matchbox.yaml`),
-  create the file and start the container again;
-- the file exists, but the virtual machine of Docker doesn't share its directory (see above): the directory exists
-  only in the virtual machine. Move the file to a shared directory, or share its directory, and start the container
-  again (`docker rm -f matchbox` first).
+Remove the container (`docker rm -f matchbox`), and the directory or volume that Docker created (`rmdir`,
+`docker volume rm`), correct the path and start the container again.
 
 ### Single parameters
 
