@@ -34,6 +34,80 @@ The `config` directory mounted at `/config` contains:
 The [`with-*` directories](https://github.com/ahdis/matchbox/tree/main/matchbox-server) of the repository contain
 sample configurations for different use cases (Swiss IGs, IPS, CDA, Gazelle, …).
 
+### Example: your own `application.yaml` {: #own-application-yaml}
+
+Create a directory `config` with a file `application.yaml`, here with the International Patient Summary and tx.fhir.org
+as terminology server:
+
+```yaml
+hapi:
+  fhir:
+    implementationguides:
+      fhir_r4_core:
+        name: hl7.fhir.r4.core
+        version: 4.0.1
+        url: classpath:/hl7.fhir.r4.core.tgz
+      ips:
+        name: hl7.fhir.uv.ips
+        version: 2.0.0
+matchbox:
+  fhir:
+    context:
+      txServer: http://tx.fhir.org
+```
+
+Start the container from the directory that contains `config`:
+
+```bash
+docker run -d --name matchbox -p 8080:8080 -m 4g \
+  -v ${PWD}/config:/config \
+  ghcr.io/ahdis/matchbox:latest
+```
+
+The image reads `/config/application.yaml` in addition to the default configuration of Matchbox, so the file only needs
+the parameters that you change: the values in it replace the defaults, the other parameters keep their default value.
+
+To mount only the file, e.g. when it isn't in a directory of its own, mount it at `/config/application.yaml`
+(read-only with `:ro`):
+
+```bash
+docker run -d --name matchbox -p 8080:8080 -m 4g \
+  -v ${PWD}/my-matchbox.yaml:/config/application.yaml:ro \
+  ghcr.io/ahdis/matchbox:latest
+```
+
+With Docker Compose, the same in a `docker-compose.yml` next to the `config` directory, started with
+`docker compose up -d`:
+
+```yaml
+services:
+  matchbox:
+    image: ghcr.io/ahdis/matchbox:latest
+    ports:
+      - "8080:8080"
+    mem_limit: 4g
+    volumes:
+      - ./config:/config
+```
+
+### Check that the configuration is used
+
+Matchbox starts with its default configuration, without an error, if it doesn't find `/config/application.yaml`.
+Check that it has read your file:
+
+- the log shows the terminology server of the file (`docker logs matchbox | grep "Terminology server"` shows
+  `Terminology server http://tx.fhir.org`, not `Terminology server n/a`), once the implementation guides are installed;
+- the implementation guides of the file are listed at
+  [http://localhost:8080/matchboxv3/fhir/ImplementationGuide](http://localhost:8080/matchboxv3/fhir/ImplementationGuide).
+
+If not, list the directory in the container with `docker exec matchbox ls -l /config`. When it is empty, Docker
+mounted an empty directory or volume: the path isn't absolute (`-v config:/config` mounts a volume named `config`, use
+`${PWD}/config`), it doesn't exist, or the
+virtual machine of Docker on macOS or Windows doesn't share it with the host (Docker Desktop: _Settings_ › _Resources_ ›
+_File sharing_; Colima shares only the home directory by default).
+
+### Single parameters
+
 You can also set single parameters without a file:
 
 - as Spring Boot arguments after the image name, e.g. `--matchbox.fhir.context.onlyOneEngine=true`;
