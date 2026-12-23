@@ -104,12 +104,14 @@ Check that it has read your file:
 
 If not, list the directory in the container with `docker exec matchbox ls -l /config`. When it is empty, Docker
 mounted an empty directory or volume: the source isn't a path (`-v config:/config` mounts a volume named `config`, use
-`./config` or `"${PWD}/config"`), it doesn't exist, or the
+`"${PWD}/config"`), it doesn't exist, or the
 virtual machine of Docker on macOS or Windows doesn't share it with the host (Docker Desktop: _Settings_ › _Resources_ ›
 _File sharing_; Colima shares only the home directory by default).
 
-With a single file mounted, `/config/application.yaml` is a directory if the file didn't exist on the host: Docker
-created an empty directory in its place, and Matchbox starts with its defaults.
+With a single file mounted, `docker exec matchbox ls -l /config` lists `application.yaml` as a directory if the file
+didn't exist on the host: Docker created an empty directory in its place, also on the host (`my-matchbox.yaml` is
+then a directory), and Matchbox starts with its defaults. Remove the container and the directory
+(`rmdir my-matchbox.yaml`), create the file and start the container again.
 
 ### Single parameters
 
