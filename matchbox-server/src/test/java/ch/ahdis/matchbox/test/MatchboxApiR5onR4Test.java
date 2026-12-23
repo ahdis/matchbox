@@ -5,10 +5,14 @@ import ca.uhn.fhir.context.FhirContext;
 import ca.uhn.fhir.context.RuntimeResourceDefinition;
 import ca.uhn.fhir.jpa.starter.Application;
 
+import ch.ahdis.matchbox.itb.ItbClient;
+import com.google.gson.Gson;
+import com.google.gson.JsonParser;
 import ch.ahdis.matchbox.util.MatchboxEngineSupport;
 import org.apache.commons.io.FileUtils;
 import org.hl7.fhir.instance.model.api.*;
 import org.hl7.fhir.r4.model.OperationOutcome;
+import org.hl7.fhir.r4.model.Parameters;
 import org.hl7.fhir.r4.model.OperationOutcome.IssueSeverity;
 import org.hl7.fhir.r4.model.OperationOutcome.OperationOutcomeIssueComponent;
 import org.junit.jupiter.api.AfterAll;
@@ -32,8 +36,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 @SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
 @ContextConfiguration(classes = { Application.class })
@@ -199,7 +205,7 @@ public class MatchboxApiR5onR4Test {
       }
       """;
     String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
-    final var parameters = new org.hl7.fhir.r4.model.Parameters();
+    final var parameters = new Parameters();
     parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
     final int transientEngines = this.matchboxEngineSupport.getSessionCache().numberOfTransientEngines();
 
@@ -232,7 +238,7 @@ public class MatchboxApiR5onR4Test {
       """;
     String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
     // the web UI sends every parameter of OperationDefinition/-s-validate with its default, fhirVersion too
-    final var parameters = new org.hl7.fhir.r4.model.Parameters();
+    final var parameters = new Parameters();
     parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
     parameters.addParameter("fhirVersion", "4.0.1");
 
@@ -246,7 +252,7 @@ public class MatchboxApiR5onR4Test {
 
   @Test
   void validateR5WithIgParameterItb() throws Exception {
-    final var client = new ch.ahdis.matchbox.itb.ItbClient(this.targetServer + "/itb/fhir/");
+    final var client = new ItbClient(this.targetServer + "/itb/fhir/");
     String patient = """
       {
         "resourceType": "Patient",
@@ -256,7 +262,7 @@ public class MatchboxApiR5onR4Test {
       """;
 
     // the ITB API has the same engine for the ig input as $validate for the ig parameter
-    final var tar = client.validate(patient, java.util.Map.of("profiles",
+    final var tar = client.validate(patient, Map.of("profiles",
                                                                 "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0",
                                                                 "ig", "hl7.fhir.r5.core#5.0.0"));
     final String operationOutcome = tar.getContext().getItem().stream()
@@ -264,6 +270,31 @@ public class MatchboxApiR5onR4Test {
     assertEquals("5.0.0", getFhirVersion(this.context,
                                          (IBaseOperationOutcome) this.context.newJsonParser().parseResource(operationOutcome)),
                  operationOutcome);
+  }
+
+  @Test
+  void validateR5WithIgsCoreApi() throws Exception {
+    // the core API has its own rule: sv if it is given, otherwise the FHIR version of the first implementation guide
+    final String patient = "{\"resourceType\": \"Patient\", \"id\": \"example\", \"active\": true}";
+    final String files = "\"filesToValidate\": [{\"fileName\": \"patient.json\", \"fileType\": \"json\", "
+      + "\"fileContent\": " + new Gson().toJson(patient) + "}]";
+    final String context = "\"igs\": [\"hl7.fhir.uv.extensions.r5#5.4.1\"], "
+      + "\"profiles\": [\"http://hl7.org/fhir/StructureDefinition/Patient\"]";
+
+    final String withoutSv = this.coreSessionId("{\"cliContext\": {" + context + "}, " + files + "}");
+    final String withSv = this.coreSessionId("{\"cliContext\": {\"sv\": \"4.0.1\", " + context + "}, " + files + "}");
+    // sv=4.0.1, the FHIR version of the server, is not replaced by the one of the implementation guide
+    assertNotEquals(withoutSv, withSv);
+  }
+
+  private String coreSessionId(final String body) throws Exception {
+    final HttpRequest request = HttpRequest.newBuilder(new URI(this.targetServer + "/core/validate"))
+      .header("Content-Type", "application/json")
+      .POST(HttpRequest.BodyPublishers.ofString(body))
+      .build();
+    final var response = this.httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+    assertEquals(200, response.statusCode(), response.body());
+    return JsonParser.parseString(response.body()).getAsJsonObject().get("sessionId").getAsString();
   }
 
   @Test

@@ -476,6 +476,9 @@ public class MatchboxEngineSupport {
 
 			final var preloadedIgs = this.matchboxFhirProperties.getContext().getIgsPreloaded();
 			if (preloadedIgs != null && !preloadedIgs.isEmpty()) {
+				// the base engines of the other FHIR versions, created once for all the preloaded IGs
+				final Map<String, Optional<MatchboxEngine>> baseEngines = new HashMap<>();
+				baseEngines.put(mainEngine.getVersion(), Optional.of(mainEngine));
 				for (final String ig : preloadedIgs) {
 					if (this.matchboxFhirProperties.getContext().isOnlyOneEngine()) {
 						try {
@@ -489,7 +492,9 @@ public class MatchboxEngineSupport {
 						// the engine for the FHIR version of the IG, as for a request with the ig parameter
 						this.findFhirVersionOfIg(ig).ifPresent(cliContextCp::setFhirVersion);
 						if (this.engineCache.fetchEngine(cliContextCp) == null) {
-							final MatchboxEngine baseEngine = this.baseEngineFor(cliContextCp);
+							final MatchboxEngine baseEngine = baseEngines.computeIfAbsent(
+								cliContextCp.getFhirVersion(), version -> Optional.ofNullable(this.baseEngineFor(cliContextCp)))
+								.orElse(null);
 							if (baseEngine == null) {
 								log.error("No engine preloaded for {}: the base engine for FHIR version {} could not be created",
 											 ig, cliContextCp.getFhirVersion());
@@ -663,7 +668,10 @@ public class MatchboxEngineSupport {
 		final Optional<String> fhirVersion = this.findInstalledPackage(ig)
 			.map(InstalledPackage::fhirVersion)
 			.filter(BASE_ENGINES::containsKey);
-		fhirVersion.ifPresent(found -> fhirVersions.put(key, found));
+		// a version like 1.0.x isn't cached: there are many ways to write it
+		if (fhirVersion.isPresent() && !version.endsWith(".x")) {
+			fhirVersions.put(key, fhirVersion.get());
+		}
 		return fhirVersion;
 	}
 
