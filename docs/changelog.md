@@ -11,6 +11,9 @@
   otherwise the FHIR version of the first guide). The engines of the guides in `igsPreloaded` are created for the FHIR
   version of the guide too, so that these requests use them: a preloaded R4B or R5 guide on an R4 server now has an
   R4B or R5 engine, and may give other validation results
+- Documentation: [Run Matchbox with Docker](how-to/run-with-docker.md#own-application-yaml) has an example of an own
+  `application.yaml`, mounted as a directory or as a single file, with Docker Compose, and how to check that Matchbox
+  has read it (it starts with its defaults, without an error, when `/config` is empty)
 
 2026/12/22 Release 5.0.3
 
