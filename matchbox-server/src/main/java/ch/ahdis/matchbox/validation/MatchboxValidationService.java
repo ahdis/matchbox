@@ -219,7 +219,6 @@ public class MatchboxValidationService {
 		this.matchboxMetrics.ifPresent(MatchboxMetrics::addValidation);
 		final String canonical = ProfileReference.parse(profile).canonical();
 		this.installRequestedIgs(cliContext);
-		this.useFhirVersionOfIg(cliContext);
 
 		final MatchboxEngine engine;
 		try {
@@ -251,20 +250,25 @@ public class MatchboxValidationService {
 	 * Sets the FHIR version of the validation parameters to the FHIR version of the implementation guide that they name
 	 * ({@code ig}): the resources of an implementation guide are read in its FHIR version, e.g. an R5 guide on an R4
 	 * server. This is the engine that the validation without the implementation guide gets, where the profile selects
-	 * it (see {@link MatchboxEngineSupport#getMatchboxEngine}), and the one of the preloaded implementation guides.
+	 * it (see {@link MatchboxEngineSupport#getMatchboxEngine}), and the one of the preloaded implementation guides. For
+	 * the APIs that take the validation parameters as they are ({@code $validate}, ITB), before {@link #prepare}; the
+	 * core API has its own rule ({@code sv}).
 	 * <p>
 	 * Unless the parameters have another FHIR version than the server's, which the request asked for. A request with
-	 * the server's FHIR version keeps the one of the implementation guide: the web UI sends every parameter of
-	 * {@code OperationDefinition/-s-validate} with its default value, {@code fhirVersion} too. Does nothing if the
-	 * parameters don't name an implementation guide, or if it is not installed, or if no engine can be created for its
-	 * FHIR version.
+	 * the server's FHIR version gets the one of the implementation guide: the web UI sends every parameter of
+	 * {@code OperationDefinition/-s-validate} with its default value, {@code fhirVersion} too. Installs the
+	 * implementation guide if it is not installed, as {@link #prepare} does. Does nothing if the parameters don't name
+	 * an implementation guide, or if no engine can be created for its FHIR version, or in the 'onlyOneEngine' mode.
+	 *
+	 * @throws MatchboxEngineCreationException if it is not installed and cannot be installed.
 	 */
-	private void useFhirVersionOfIg(final CliContext cliContext) {
+	public void useFhirVersionOfIg(final @Nonnull CliContext cliContext) throws MatchboxEngineCreationException {
 		final String ig = cliContext.getIg();
-		if (ig == null || ig.isBlank()
+		if (ig == null || ig.isBlank() || this.matchboxProps.getContext().isOnlyOneEngine()
 			|| !Objects.equals(cliContext.getFhirVersion(), this.baseCliContext.getFhirVersion())) {
 			return;
 		}
+		this.installRequestedIgs(cliContext);
 		this.matchboxEngineSupport.findFhirVersionOfIg(ig).ifPresent(cliContext::setFhirVersion);
 	}
 

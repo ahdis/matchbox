@@ -5,9 +5,11 @@
   [how an engine is chosen](explanation/validation-engines.md#how-an-engine-is-chosen). The engine had the FHIR version
   of the server: an R5 guide on an R4 server (with `hl7.fhir.r5.core`) was validated with an R4 engine, which reads its
   resources as R4, an R4 guide on an R5 server with an R5 engine. This also concerns the web UI, which sends `ig` when
-  a guide is selected. A request that asks for another FHIR version than the server's (`fhirVersion`) keeps it; the
-  core API already used the FHIR version of the guide (unless `sv` is given). The engines of the guides in
-  `igsPreloaded` are created for the FHIR version of the guide too, so that these requests use them
+  a guide is selected. A request with `fhirVersion` keeps it if it is another FHIR version than the server's: the web
+  UI sends the server's with every request, so that one gives the FHIR version of the guide. The core API is
+  unchanged (`sv`, otherwise the FHIR version of the first guide). The engines of the guides in `igsPreloaded` are
+  created for the FHIR version of the guide too, so that these requests use them: a preloaded R4B or R5 guide on an R4
+  server now has an R4B or R5 engine, and may give other validation results
 
 2026/12/22 Release 5.0.3
 
