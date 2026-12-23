@@ -28,8 +28,8 @@ isn't in read-only mode, Matchbox tries to install it first (see
 
 The engine has the FHIR version of the implementation guide, not necessarily the one of the server: an R4 server with
 the package `hl7.fhir.r5.core` validates against an R5 implementation guide with an R5 engine, which reads its
-resources and the validated resource as R5. A request can ask for another FHIR version with the `fhirVersion`
-parameter (`sv` in the [core API](../reference/core-api.md)).
+resources and the validated resource as R5. A request can ask for another FHIR version than the server's with the
+`fhirVersion` parameter (`sv` in the [core API](../reference/core-api.md)).
 
 ## The engine cache
 
