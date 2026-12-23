@@ -7,7 +7,7 @@ environment variables and its JVM options are described in the [Docker image ref
 
 ```bash
 docker run -d --name matchbox -p 8080:8080 -m 4g \
-  -v ${PWD}/config:/config \
+  -v "${PWD}/config:/config" \
   ghcr.io/ahdis/matchbox:latest
 docker logs --follow matchbox
 ```
@@ -49,7 +49,7 @@ hapi:
         url: classpath:/hl7.fhir.r4.core.tgz
       ips:
         name: hl7.fhir.uv.ips
-        version: 2.0.0
+        version: 1.1.0
 matchbox:
   fhir:
     context:
@@ -60,7 +60,7 @@ Start the container from the directory that contains `config`:
 
 ```bash
 docker run -d --name matchbox -p 8080:8080 -m 4g \
-  -v ${PWD}/config:/config \
+  -v "${PWD}/config:/config" \
   ghcr.io/ahdis/matchbox:latest
 ```
 
@@ -72,7 +72,7 @@ To mount only the file, e.g. when it isn't in a directory of its own, mount it a
 
 ```bash
 docker run -d --name matchbox -p 8080:8080 -m 4g \
-  -v ${PWD}/my-matchbox.yaml:/config/application.yaml:ro \
+  -v "${PWD}/my-matchbox.yaml:/config/application.yaml:ro" \
   ghcr.io/ahdis/matchbox:latest
 ```
 
@@ -98,13 +98,18 @@ Check that it has read your file:
 - the log shows the terminology server of the file (`docker logs matchbox | grep "Terminology server"` shows
   `Terminology server http://tx.fhir.org`, not `Terminology server n/a`), once the implementation guides are installed;
 - the implementation guides of the file are listed at
-  [http://localhost:8080/matchboxv3/fhir/ImplementationGuide](http://localhost:8080/matchboxv3/fhir/ImplementationGuide).
+  [http://localhost:8080/matchboxv3/fhir/ImplementationGuide](http://localhost:8080/matchboxv3/fhir/ImplementationGuide)
+  (with a database kept from an earlier start, the list also shows the implementation guides installed then: rely on
+  the log line).
 
 If not, list the directory in the container with `docker exec matchbox ls -l /config`. When it is empty, Docker
-mounted an empty directory or volume: the path isn't absolute (`-v config:/config` mounts a volume named `config`, use
-`${PWD}/config`), it doesn't exist, or the
+mounted an empty directory or volume: the source isn't a path (`-v config:/config` mounts a volume named `config`, use
+`./config` or `"${PWD}/config"`), it doesn't exist, or the
 virtual machine of Docker on macOS or Windows doesn't share it with the host (Docker Desktop: _Settings_ › _Resources_ ›
 _File sharing_; Colima shares only the home directory by default).
+
+With a single file mounted, `/config/application.yaml` is a directory if the file didn't exist on the host: Docker
+created an empty directory in its place, and Matchbox starts with its defaults.
 
 ### Single parameters
 
