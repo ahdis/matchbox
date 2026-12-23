@@ -58,6 +58,13 @@ public class MatchboxEngineCache {
 		return sessionId;
 	}
 
+	/**
+	 * Returns whether the engine of the session is cached permanently (a preloaded IG, or the main engine).
+	 */
+	public boolean isPermanentEngine(final String sessionId) {
+		return this.permanentEngines.containsKey(sessionId);
+	}
+
 	@Nullable
 	public MatchboxEngine fetchEngine(final String sessionId) {
 		MatchboxEngine engine = this.permanentEngines.get(sessionId);
