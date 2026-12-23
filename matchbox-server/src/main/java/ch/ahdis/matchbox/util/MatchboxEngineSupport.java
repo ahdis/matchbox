@@ -4,6 +4,7 @@ import ch.ahdis.matchbox.packages.SharedPackageResourcesCache;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -86,16 +87,19 @@ public class MatchboxEngineSupport {
 	}
 
 	/**
-	 * The FHIR version of the installed package of an IG ({@code id#version} or {@code id}), empty if it isn't
-	 * installed, so that it is looked up in the database only once. Replaced by an empty map when packages are
-	 * installed or uninstalled.
+	 * The FHIR version of the installed packages of IGs ({@code id#version} or {@code id}), so that it is looked up in
+	 * the database only once. Only installed packages are cached, the keys come from requests. Replaced by an empty
+	 * map when packages are installed or uninstalled.
 	 */
-	private volatile Map<String, Optional<String>> fhirVersionsOfIgs = new ConcurrentHashMap<>();
+	private volatile Map<String, String> fhirVersionsOfIgs = new ConcurrentHashMap<>();
 
 	/**
-	 * The FHIR versions that an engine can be created for, see {@link #createBaseEngine(String)}.
+	 * Creates an engine with the FHIR core package, by the FHIR versions that an engine can be created for.
 	 */
-	private static final Set<String> ENGINE_FHIR_VERSIONS = Set.of("4.0.1", "4.3.0", "5.0.0");
+	private static final Map<String, Callable<MatchboxEngine>> BASE_ENGINES = Map.of(
+		"4.0.1", () -> new MatchboxEngineBuilder().getEngineR4(),
+		"4.3.0", () -> new MatchboxEngineBuilder().getEngineR4B(),
+		"5.0.0", () -> new MatchboxEngineBuilder().getEngineR5());
 
 	/**
 	 * The resources of the packages that are loaded in the engines, shared between the engines as long as one of them
@@ -486,6 +490,8 @@ public class MatchboxEngineSupport {
 						if (this.engineCache.fetchEngine(cliContextCp) == null) {
 							final MatchboxEngine baseEngine = this.baseEngineFor(cliContextCp);
 							if (baseEngine == null) {
+								log.error("No engine preloaded for {}: no engine for FHIR version {}", ig,
+											 cliContextCp.getFhirVersion());
 								continue;
 							}
 							final MatchboxEngine created = this.createMatchboxEngine(baseEngine, ig, cliContextCp);
@@ -519,9 +525,10 @@ public class MatchboxEngineSupport {
 					cliRequestedContext.setIg(igOfCanonical.get().ig()); // set the ig in the cliContext that hashCode will be set
 				}
 			}
-		} else {
+		} else if (Objects.equals(cliRequestedContext.getFhirVersion(), this.cliContext.getFhirVersion())) {
 			// The resources of the IG are read in its FHIR version, e.g. an R5 IG on an R4 server: the same engine as
-			// without the ig parameter, where the FHIR version is the one of the IG of the profile
+			// without the ig parameter, where the FHIR version is the one of the IG of the profile. Unless the request
+			// asks for another FHIR version than the one of the server (fhirVersion, sv of the core API)
 			this.findFhirVersionOfIg(cliRequestedContext.getIg()).ifPresent(cliRequestedContext::setFhirVersion);
 		}
 
@@ -627,8 +634,14 @@ public class MatchboxEngineSupport {
 		log.debug("Creating base engine {} with fhir Version {}",
 					 (cliContext.getIg() != null ? "for " + cliContext.getIg() : ""),
 					 cliContext.getFhirVersion());
+		final Callable<MatchboxEngine> baseEngine = BASE_ENGINES.get(cliContext.getFhirVersion());
+		if (baseEngine == null) {
+			log.error("FHIR version not yet supported in mixed mode, needs to be added for version {}",
+						 cliContext.getFhirVersion());
+			return null;
+		}
 		try {
-			return this.createBaseEngine(cliContext.getFhirVersion());
+			return baseEngine.call();
 		} catch (final Exception e) {
 			log.error("Error generating matchbox engine", e);
 			return null;
@@ -636,38 +649,20 @@ public class MatchboxEngineSupport {
 	}
 
 	/**
-	 * Creates an engine with the FHIR core package of the FHIR version, or returns {@code null} if the FHIR version is
-	 * not supported (see {@link #ENGINE_FHIR_VERSIONS}).
-	 */
-	private static @Nullable MatchboxEngine createBaseEngine(final String fhirVersion) throws Exception {
-		return switch (fhirVersion) {
-			case "5.0.0" -> new MatchboxEngineBuilder().getEngineR5();
-			case "4.3.0" -> new MatchboxEngineBuilder().getEngineR4B();
-			case "4.0.1" -> new MatchboxEngineBuilder().getEngineR4();
-			default -> {
-				log.error("FHIR version not yet supported in mixed mode, needs to be added for version {}", fhirVersion);
-				yield null;
-			}
-		};
-	}
-
-	/**
 	 * Returns the FHIR version of the installed package of an IG ({@code id#version} or {@code id}), or empty if it
-	 * isn't installed or no engine can be created for its FHIR version. The result is cached until packages are
-	 * installed or uninstalled.
+	 * isn't installed or no engine can be created for its FHIR version. The FHIR version of an installed package is
+	 * cached until packages are installed or uninstalled.
 	 */
 	private Optional<String> findFhirVersionOfIg(final String ig) {
 		// if packages are installed or uninstalled during the lookup, the result goes to the replaced map
-		final Map<String, Optional<String>> fhirVersions = this.fhirVersionsOfIgs;
-		final Optional<String> cached = fhirVersions.get(ig);
+		final Map<String, String> fhirVersions = this.fhirVersionsOfIgs;
+		final String cached = fhirVersions.get(ig);
 		if (cached != null) {
-			return cached;
+			return Optional.of(cached);
 		}
-		final Optional<String> fhirVersion = this.findInstalledPackage(ig)
-			.map(InstalledPackage::fhirVersion)
-			.filter(ENGINE_FHIR_VERSIONS::contains);
-		fhirVersions.put(ig, fhirVersion);
-		return fhirVersion;
+		final Optional<String> fhirVersion = this.findInstalledPackage(ig).map(InstalledPackage::fhirVersion);
+		fhirVersion.ifPresent(version -> fhirVersions.put(ig, version));
+		return fhirVersion.filter(BASE_ENGINES::containsKey);
 	}
 
 	public String getSessionId(final MatchboxEngine engine) {

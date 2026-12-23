@@ -2,9 +2,10 @@
 
 - Validation: a validation with the `ig` parameter uses an engine for the FHIR version of that implementation guide,
   as a validation without it does (where the profile selects the guide). An R5 guide installed on an R4 server
-  (with `hl7.fhir.r5.core`) was validated with an R4 engine, which reads its resources as R4. The same for the guides
-  in `igsPreloaded`: their engines are created for the FHIR version of the guide. The web UI sends `ig` when a guide
-  is selected
+  (with `hl7.fhir.r5.core`) was validated with an R4 engine, which reads its resources as R4. A FHIR version that the
+  request asks for (`fhirVersion`, `sv` of the [core API](reference/core-api.md)) still wins. The engines of the
+  guides in `igsPreloaded` are created for the FHIR version of the guide too, so that these requests use them. The
+  web UI sends `ig` when a guide is selected
 
 2026/12/22 Release 5.0.3
 
