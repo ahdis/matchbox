@@ -231,13 +231,13 @@ public class MatchboxApiR5onR4Test {
       }
       """;
     final var parameters = new org.hl7.fhir.r4.model.Parameters();
-    parameters.addParameter("ig", "hl7.fhir.r4.core#4.0.1");
-    parameters.addParameter("fhirVersion", "5.0.0");
+    parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
+    parameters.addParameter("fhirVersion", "4.0.1");
 
-    // a FHIR version that the request asks for wins over the FHIR version of the IG
+    // a FHIR version that the request asks for wins over the FHIR version of the IG, also the server's
     IBaseOperationOutcome operationOutcome = validationClient.validate(patient,
         "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0", parameters);
-    assertEquals("5.0.0", getFhirVersion(this.context, operationOutcome),
+    assertEquals("4.0.1", getFhirVersion(this.context, operationOutcome),
                  this.context.newJsonParser().encodeResourceToString(operationOutcome));
   }
 

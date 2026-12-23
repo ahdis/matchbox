@@ -87,9 +87,9 @@ public class MatchboxEngineSupport {
 	}
 
 	/**
-	 * The FHIR version of the installed packages of IGs ({@code id#version} or {@code id}), so that it is looked up in
-	 * the database only once. Only installed packages are cached, the keys come from requests. Replaced by an empty
-	 * map when packages are installed or uninstalled.
+	 * The FHIR version of the installed packages of IGs ({@code id#version} or {@code id}) that an engine can be
+	 * created for, so that it is looked up in the database only once. Only these are cached, the keys come from
+	 * requests. Replaced by an empty map when packages are installed or uninstalled.
 	 */
 	private volatile Map<String, String> fhirVersionsOfIgs = new ConcurrentHashMap<>();
 
@@ -525,11 +525,6 @@ public class MatchboxEngineSupport {
 					cliRequestedContext.setIg(igOfCanonical.get().ig()); // set the ig in the cliContext that hashCode will be set
 				}
 			}
-		} else if (Objects.equals(cliRequestedContext.getFhirVersion(), this.cliContext.getFhirVersion())) {
-			// The resources of the IG are read in its FHIR version, e.g. an R5 IG on an R4 server: the same engine as
-			// without the ig parameter, where the FHIR version is the one of the IG of the profile. Unless the request
-			// asks for another FHIR version than the one of the server (fhirVersion, sv of the core API)
-			this.findFhirVersionOfIg(cliRequestedContext.getIg()).ifPresent(cliRequestedContext::setFhirVersion);
 		}
 
 		if (reload) {
@@ -650,19 +645,21 @@ public class MatchboxEngineSupport {
 
 	/**
 	 * Returns the FHIR version of the installed package of an IG ({@code id#version} or {@code id}), or empty if it
-	 * isn't installed or no engine can be created for its FHIR version. The FHIR version of an installed package is
-	 * cached until packages are installed or uninstalled.
+	 * isn't installed or no engine can be created for its FHIR version. The result is cached until packages are
+	 * installed or uninstalled, unless it is empty.
 	 */
-	private Optional<String> findFhirVersionOfIg(final String ig) {
+	public Optional<String> findFhirVersionOfIg(final @Nonnull String ig) {
 		// if packages are installed or uninstalled during the lookup, the result goes to the replaced map
 		final Map<String, String> fhirVersions = this.fhirVersionsOfIgs;
 		final String cached = fhirVersions.get(ig);
 		if (cached != null) {
 			return Optional.of(cached);
 		}
-		final Optional<String> fhirVersion = this.findInstalledPackage(ig).map(InstalledPackage::fhirVersion);
+		final Optional<String> fhirVersion = this.findInstalledPackage(ig)
+			.map(InstalledPackage::fhirVersion)
+			.filter(BASE_ENGINES::containsKey);
 		fhirVersion.ifPresent(version -> fhirVersions.put(ig, version));
-		return fhirVersion.filter(BASE_ENGINES::containsKey);
+		return fhirVersion;
 	}
 
 	public String getSessionId(final MatchboxEngine engine) {
