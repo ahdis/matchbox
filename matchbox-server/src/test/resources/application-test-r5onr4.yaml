@@ -18,6 +18,8 @@ matchbox:
   fhir:
     context:
       httpReadOnly: true
+      # the engine of an IG of another FHIR version than the server's, see MatchboxApiR5onR4Test
+      igsPreloaded: hl7.fhir.r5.core#5.0.0
       txServer: http://localhost:${server.port}/matchboxv3/tx
       ssrfProtectionEnabled: false # Needed for the localhost TX URL
       suppressError:
