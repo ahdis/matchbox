@@ -220,7 +220,7 @@ public class MatchboxApiR5onR4Test {
   }
 
   @Test
-  void validateWithIgAndFhirVersionParameters() {
+  void validateWithIgAndFhirVersionOfTheServer() {
     ValidationClient validationClient = new ValidationClient(this.context, this.targetServer + "/fhir");
 
     String patient = """
@@ -230,15 +230,40 @@ public class MatchboxApiR5onR4Test {
         "active": true
       }
       """;
+    String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
+    // the web UI sends every parameter of OperationDefinition/-s-validate with its default, fhirVersion too
     final var parameters = new org.hl7.fhir.r4.model.Parameters();
     parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
     parameters.addParameter("fhirVersion", "4.0.1");
 
-    // a FHIR version that the request asks for wins over the FHIR version of the IG, also the server's
-    IBaseOperationOutcome operationOutcome = validationClient.validate(patient,
-        "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0", parameters);
-    assertEquals("4.0.1", getFhirVersion(this.context, operationOutcome),
+    // the FHIR version of the server doesn't win over the FHIR version of the IG
+    IBaseOperationOutcome operationOutcome = validationClient.validate(patient, profile, parameters);
+    assertEquals("5.0.0", getFhirVersion(this.context, operationOutcome),
                  this.context.newJsonParser().encodeResourceToString(operationOutcome));
+    assertEquals(getSessionId(this.context, validationClient.validate(patient, profile)),
+                 getSessionId(this.context, operationOutcome));
+  }
+
+  @Test
+  void validateR5WithIgParameterItb() throws Exception {
+    final var client = new ch.ahdis.matchbox.itb.ItbClient(this.targetServer + "/itb/fhir/");
+    String patient = """
+      {
+        "resourceType": "Patient",
+        "id": "example",
+        "active": true
+      }
+      """;
+
+    // the ITB API has the same engine for the ig input as $validate for the ig parameter
+    final var tar = client.validate(patient, java.util.Map.of("profiles",
+                                                                "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0",
+                                                                "ig", "hl7.fhir.r5.core#5.0.0"));
+    final String operationOutcome = tar.getContext().getItem().stream()
+      .filter(item -> "operationOutcome".equals(item.getName())).findFirst().orElseThrow().getValue();
+    assertEquals("5.0.0", getFhirVersion(this.context,
+                                         (IBaseOperationOutcome) this.context.newJsonParser().parseResource(operationOutcome)),
+                 operationOutcome);
   }
 
   @Test

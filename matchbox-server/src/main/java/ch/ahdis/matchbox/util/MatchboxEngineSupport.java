@@ -87,9 +87,10 @@ public class MatchboxEngineSupport {
 	}
 
 	/**
-	 * The FHIR version of the installed packages of IGs ({@code id#version} or {@code id}) that an engine can be
-	 * created for, so that it is looked up in the database only once. Only these are cached, the keys come from
-	 * requests. Replaced by an empty map when packages are installed or uninstalled.
+	 * The FHIR version of the installed packages of IGs that an engine can be created for, by the IG as
+	 * {@code id#version} (stripped, {@code latest} without a version), so that it is looked up in the database only
+	 * once. Only these are cached, the IGs come from requests. Replaced by an empty map when packages are installed or
+	 * uninstalled.
 	 */
 	private volatile Map<String, String> fhirVersionsOfIgs = new ConcurrentHashMap<>();
 
@@ -490,8 +491,8 @@ public class MatchboxEngineSupport {
 						if (this.engineCache.fetchEngine(cliContextCp) == null) {
 							final MatchboxEngine baseEngine = this.baseEngineFor(cliContextCp);
 							if (baseEngine == null) {
-								log.error("No engine preloaded for {}: no engine for FHIR version {}", ig,
-											 cliContextCp.getFhirVersion());
+								log.error("No engine preloaded for {}: the base engine for FHIR version {} could not be created",
+											 ig, cliContextCp.getFhirVersion());
 								continue;
 							}
 							final MatchboxEngine created = this.createMatchboxEngine(baseEngine, ig, cliContextCp);
@@ -651,14 +652,18 @@ public class MatchboxEngineSupport {
 	public Optional<String> findFhirVersionOfIg(final @Nonnull String ig) {
 		// if packages are installed or uninstalled during the lookup, the result goes to the replaced map
 		final Map<String, String> fhirVersions = this.fhirVersionsOfIgs;
-		final String cached = fhirVersions.get(ig);
+		final int separator = ig.indexOf('#');
+		final String version = separator < 0 ? "" : ig.substring(separator + 1).strip();
+		final String key = (separator < 0 ? ig : ig.substring(0, separator)).strip() + "#"
+			+ (version.isEmpty() ? "latest" : version);
+		final String cached = fhirVersions.get(key);
 		if (cached != null) {
 			return Optional.of(cached);
 		}
 		final Optional<String> fhirVersion = this.findInstalledPackage(ig)
 			.map(InstalledPackage::fhirVersion)
 			.filter(BASE_ENGINES::containsKey);
-		fhirVersion.ifPresent(version -> fhirVersions.put(ig, version));
+		fhirVersion.ifPresent(found -> fhirVersions.put(key, found));
 		return fhirVersion;
 	}
 
