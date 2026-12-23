@@ -191,6 +191,9 @@ public class ValidationProvider {
 
 		final PreparedValidation prepared;
 		try {
+			if (theRequest.getParameter("fhirVersion") == null) {
+				this.validationService.useFhirVersionOfIg(cliContext);
+			}
 			prepared = this.validationService.prepare(selection, cliContext, reload);
 		} catch (final MatchboxEngineCreationException e) {
 			return this.getOoForError(e.getMessage());
