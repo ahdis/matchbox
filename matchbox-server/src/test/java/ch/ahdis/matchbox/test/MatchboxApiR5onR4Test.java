@@ -126,6 +126,18 @@ public class MatchboxApiR5onR4Test {
     return null;
   }
 
+  public String getFhirVersion(FhirContext ctx, IBaseOperationOutcome outcome) {
+    IBaseExtension<?, ?> ext = getMatchboxValidationExtension(ctx, outcome);
+    List<IBaseExtension<?, ?>> extensions = (List<IBaseExtension<?, ?>>) ext.getExtension();
+    for (IBaseExtension<?, ?> next : extensions) {
+      if (next.getUrl().equals("fhirVersion")) {
+        IPrimitiveType<?> value = (IPrimitiveType<?>) next.getValue();
+        return value.getValueAsString();
+      }
+    }
+    return null;
+  }
+
   public String getTxServer(FhirContext ctx, IBaseOperationOutcome outcome) {
     IBaseExtension<?, ?> ext = getMatchboxValidationExtension(ctx, outcome);
     List<IBaseExtension<?, ?>> extensions = (List<IBaseExtension<?, ?>>) ext.getExtension();
@@ -185,6 +197,34 @@ public class MatchboxApiR5onR4Test {
     assertEquals(0, getValidationFailures((OperationOutcome) operationOutcome));
     String sessionId2Core = getSessionId(this.context, operationOutcome);
     assertEquals(sessionIdCore, sessionId2Core);
+  }
+
+  @Test
+  void validateR5WithIgParameter() {
+    ValidationClient validationClient = new ValidationClient(this.context, this.targetServer + "/fhir");
+
+    String patient = """
+      {
+        "resourceType": "Patient",
+        "id": "example",
+        "active": true
+      }
+      """;
+    String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
+    final var parameters = new org.hl7.fhir.r4.model.Parameters();
+    parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
+
+    // with the ig parameter, the engine is for the FHIR version of the IG, not of the server
+    IBaseOperationOutcome withIg = validationClient.validate(patient, profile, parameters);
+    assertEquals(0, getValidationFailures((OperationOutcome) withIg),
+                 this.context.newJsonParser().encodeResourceToString(withIg));
+    assertEquals("hl7.fhir.r5.core#5.0.0", getIg(this.context, withIg));
+    assertEquals("5.0.0", getFhirVersion(this.context, withIg));
+
+    // the same engine as without the ig parameter, where the profile selects the IG
+    IBaseOperationOutcome withoutIg = validationClient.validate(patient, profile);
+    assertEquals(0, getValidationFailures((OperationOutcome) withoutIg));
+    assertEquals(getSessionId(this.context, withoutIg), getSessionId(this.context, withIg));
   }
 
   @Test
