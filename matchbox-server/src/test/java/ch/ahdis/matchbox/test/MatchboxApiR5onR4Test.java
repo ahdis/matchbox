@@ -5,6 +5,7 @@ import ca.uhn.fhir.context.FhirContext;
 import ca.uhn.fhir.context.RuntimeResourceDefinition;
 import ca.uhn.fhir.jpa.starter.Application;
 
+import ch.ahdis.matchbox.engine.MatchboxEngine;
 import ch.ahdis.matchbox.itb.ItbClient;
 import com.google.gson.Gson;
 import com.google.gson.JsonParser;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
 @ContextConfiguration(classes = { Application.class })
@@ -144,7 +146,7 @@ public class MatchboxApiR5onR4Test {
     return getValidationValue(ctx, outcome, "ig");
   }
 
-  public String getFhirVersion(FhirContext ctx, IBaseOperationOutcome outcome) {
+  String getFhirVersion(FhirContext ctx, IBaseOperationOutcome outcome) {
     return getValidationValue(ctx, outcome, "fhirVersion");
   }
 
@@ -208,7 +210,6 @@ public class MatchboxApiR5onR4Test {
     String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
     final var parameters = new Parameters();
     parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
-    final int transientEngines = this.matchboxEngineSupport.getSessionCache().numberOfTransientEngines();
 
     // with the ig parameter, the engine is for the FHIR version of the IG, not of the server
     IBaseOperationOutcome withIg = validationClient.validate(PATIENT, profile, parameters);
@@ -223,7 +224,7 @@ public class MatchboxApiR5onR4Test {
     assertEquals(getSessionId(this.context, withoutIg), getSessionId(this.context, withIg));
 
     // and it is the preloaded engine (igsPreloaded), also created for the FHIR version of the IG
-    assertEquals(transientEngines, this.matchboxEngineSupport.getSessionCache().numberOfTransientEngines());
+    assertTrue(this.matchboxEngineSupport.getSessionCache().isPermanentEngine(getSessionId(this.context, withIg)));
   }
 
   @Test
@@ -262,9 +263,9 @@ public class MatchboxApiR5onR4Test {
   @Test
   void validateR5WithIgsCoreApi() throws Exception {
     // the core API has its own rule: sv if it is given, otherwise the FHIR version of the first implementation guide
-        final String files = "\"filesToValidate\": [{\"fileName\": \"patient.json\", \"fileType\": \"json\", "
+    final String files = "\"filesToValidate\": [{\"fileName\": \"patient.json\", \"fileType\": \"json\", "
       + "\"fileContent\": " + new Gson().toJson(PATIENT) + "}]";
-    final String context = "\"igs\": [\"hl7.fhir.uv.extensions.r5#5.4.1\"], "
+    final String context = "\"igs\": [\"" + MatchboxEngine.PACKAGE_R5_UV_EXTENSIONS + "\"], "
       + "\"profiles\": [\"http://hl7.org/fhir/StructureDefinition/Patient\"]";
 
     final String withoutSv = this.coreSessionId("{\"cliContext\": {" + context + "}, " + files + "}");
