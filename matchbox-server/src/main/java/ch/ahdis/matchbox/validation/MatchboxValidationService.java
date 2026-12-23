@@ -268,6 +268,8 @@ public class MatchboxValidationService {
 			|| !Objects.equals(cliContext.getFhirVersion(), this.baseCliContext.getFhirVersion())) {
 			return;
 		}
+		// the packages are installed at startup and by a reload: not found before
+		this.matchboxEngineSupport.awaitInitialized();
 		this.installRequestedIgs(cliContext);
 		this.matchboxEngineSupport.findFhirVersionOfIg(ig).ifPresent(cliContext::setFhirVersion);
 	}

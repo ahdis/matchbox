@@ -336,14 +336,7 @@ public class MatchboxEngineSupport {
 														 @Nullable CliContext cliContext,
 														 final boolean create,
 														 final boolean reload) throws MatchboxEngineCreationException {
-		while (!this.isInitialized()) {
-			log.info("ValidationEngine is not yet initialized, waiting for initialization of packages");
-			try {
-				Thread.sleep(2000);
-			} catch (final InterruptedException e) {
-				log.error("error waiting for initialization", e);
-			}
-		}
+		this.awaitInitialized();
 
 		if (!reload && !this.matchboxFhirProperties.getContext().isOnlyOneEngine()) {
 			this.enginesLock.readLock().lock();
@@ -361,6 +354,20 @@ public class MatchboxEngineSupport {
 			return this.getMatchboxEngineNotLocked(canonical, cliContext, create, reload);
 		} finally {
 			this.enginesLock.writeLock().unlock();
+		}
+	}
+
+	/**
+	 * Waits until the packages are installed and the engines are initialized (the 'initialized' flag).
+	 */
+	public void awaitInitialized() {
+		while (!this.isInitialized()) {
+			log.info("ValidationEngine is not yet initialized, waiting for initialization of packages");
+			try {
+				Thread.sleep(2000);
+			} catch (final InterruptedException e) {
+				log.error("error waiting for initialization", e);
+			}
 		}
 	}
 

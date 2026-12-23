@@ -39,7 +39,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 @SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
 @ContextConfiguration(classes = { Application.class })
@@ -68,6 +67,15 @@ public class MatchboxApiR5onR4Test {
   private String targetServer = "http://localhost:8085/matchboxv3";
 
   private final FhirContext context = FhirContext.forR4Cached();
+
+  /** A Patient of R4 and R5 */
+  private static final String PATIENT = """
+    {
+      "resourceType": "Patient",
+      "id": "example",
+      "active": true
+    }
+    """;
   private final HttpClient httpClient = HttpClient.newHttpClient();
 
   @Autowired
@@ -197,27 +205,20 @@ public class MatchboxApiR5onR4Test {
   void validateR5WithIgParameter() {
     ValidationClient validationClient = new ValidationClient(this.context, this.targetServer + "/fhir");
 
-    String patient = """
-      {
-        "resourceType": "Patient",
-        "id": "example",
-        "active": true
-      }
-      """;
     String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
     final var parameters = new Parameters();
     parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
     final int transientEngines = this.matchboxEngineSupport.getSessionCache().numberOfTransientEngines();
 
     // with the ig parameter, the engine is for the FHIR version of the IG, not of the server
-    IBaseOperationOutcome withIg = validationClient.validate(patient, profile, parameters);
+    IBaseOperationOutcome withIg = validationClient.validate(PATIENT, profile, parameters);
     assertEquals(0, getValidationFailures((OperationOutcome) withIg),
                  this.context.newJsonParser().encodeResourceToString(withIg));
     assertEquals("hl7.fhir.r5.core#5.0.0", getIg(this.context, withIg));
     assertEquals("5.0.0", getFhirVersion(this.context, withIg));
 
     // the same engine as without the ig parameter, where the profile selects the IG
-    IBaseOperationOutcome withoutIg = validationClient.validate(patient, profile);
+    IBaseOperationOutcome withoutIg = validationClient.validate(PATIENT, profile);
     assertEquals(0, getValidationFailures((OperationOutcome) withoutIg));
     assertEquals(getSessionId(this.context, withoutIg), getSessionId(this.context, withIg));
 
@@ -229,13 +230,6 @@ public class MatchboxApiR5onR4Test {
   void validateWithIgAndFhirVersionOfTheServer() {
     ValidationClient validationClient = new ValidationClient(this.context, this.targetServer + "/fhir");
 
-    String patient = """
-      {
-        "resourceType": "Patient",
-        "id": "example",
-        "active": true
-      }
-      """;
     String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
     // the web UI sends every parameter of OperationDefinition/-s-validate with its default, fhirVersion too
     final var parameters = new Parameters();
@@ -243,26 +237,19 @@ public class MatchboxApiR5onR4Test {
     parameters.addParameter("fhirVersion", "4.0.1");
 
     // the FHIR version of the server doesn't win over the FHIR version of the IG
-    IBaseOperationOutcome operationOutcome = validationClient.validate(patient, profile, parameters);
+    IBaseOperationOutcome operationOutcome = validationClient.validate(PATIENT, profile, parameters);
     assertEquals("5.0.0", getFhirVersion(this.context, operationOutcome),
                  this.context.newJsonParser().encodeResourceToString(operationOutcome));
-    assertEquals(getSessionId(this.context, validationClient.validate(patient, profile)),
+    assertEquals(getSessionId(this.context, validationClient.validate(PATIENT, profile)),
                  getSessionId(this.context, operationOutcome));
   }
 
   @Test
   void validateR5WithIgParameterItb() throws Exception {
     final var client = new ItbClient(this.targetServer + "/itb/fhir/");
-    String patient = """
-      {
-        "resourceType": "Patient",
-        "id": "example",
-        "active": true
-      }
-      """;
 
     // the ITB API has the same engine for the ig input as $validate for the ig parameter
-    final var tar = client.validate(patient, Map.of("profiles",
+    final var tar = client.validate(PATIENT, Map.of("profiles",
                                                                 "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0",
                                                                 "ig", "hl7.fhir.r5.core#5.0.0"));
     final String operationOutcome = tar.getContext().getItem().stream()
@@ -275,16 +262,16 @@ public class MatchboxApiR5onR4Test {
   @Test
   void validateR5WithIgsCoreApi() throws Exception {
     // the core API has its own rule: sv if it is given, otherwise the FHIR version of the first implementation guide
-    final String patient = "{\"resourceType\": \"Patient\", \"id\": \"example\", \"active\": true}";
-    final String files = "\"filesToValidate\": [{\"fileName\": \"patient.json\", \"fileType\": \"json\", "
-      + "\"fileContent\": " + new Gson().toJson(patient) + "}]";
+        final String files = "\"filesToValidate\": [{\"fileName\": \"patient.json\", \"fileType\": \"json\", "
+      + "\"fileContent\": " + new Gson().toJson(PATIENT) + "}]";
     final String context = "\"igs\": [\"hl7.fhir.uv.extensions.r5#5.4.1\"], "
       + "\"profiles\": [\"http://hl7.org/fhir/StructureDefinition/Patient\"]";
 
     final String withoutSv = this.coreSessionId("{\"cliContext\": {" + context + "}, " + files + "}");
-    final String withSv = this.coreSessionId("{\"cliContext\": {\"sv\": \"4.0.1\", " + context + "}, " + files + "}");
+    assertEquals("5.0.0", this.matchboxEngineSupport.getSessionCache().fetchEngine(withoutSv).getVersion());
     // sv=4.0.1, the FHIR version of the server, is not replaced by the one of the implementation guide
-    assertNotEquals(withoutSv, withSv);
+    final String withSv = this.coreSessionId("{\"cliContext\": {\"sv\": \"4.0.1\", " + context + "}, " + files + "}");
+    assertEquals("4.0.1", this.matchboxEngineSupport.getSessionCache().fetchEngine(withSv).getVersion());
   }
 
   private String coreSessionId(final String body) throws Exception {
