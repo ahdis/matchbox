@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
  */
 public class HTMLClientLogger extends BaseClientLogger {
 	private static final Logger log = LoggerFactory.getLogger(HTMLClientLogger.class);
+	/** as before in matchbox (upstream: 1000000): Prism highlights every body in the browser */
 	private static final int MAX_REQUEST_BODY = 100000;
 	private static final String HEADER = """
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js" integrity="sha512-HiD3V4nv8fcjtouznjT9TqDNDm1EXngV331YGbfVGeKUoH+OLkRTCMzA34ecjlgSQZpdHZupdSrqHY+Hz3l6uQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -66,7 +67,10 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 """;
 
 	private final FhirContext fhirContext = FhirContext.forR4Cached();
-	/** whether the scripts and styles are written (with the first entry that is written) */
+	/**
+	 * whether the scripts and styles are written: with the first outcome that is written (the text of a request is
+	 * only written with its outcome, see BaseClientLogger)
+	 */
 	private final AtomicBoolean headerWritten = new AtomicBoolean();
 
 	public HTMLClientLogger(String log) throws IOException {
@@ -76,9 +80,6 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 	@Override
 	protected String formatRequest(String id, String method, String url, List<String> headers, byte[] body) {
 		final StringBuilder b = new StringBuilder();
-		if (headerWritten.compareAndSet(false, true)) {
-			b.append(HEADER).append(EOLN);
-		}
 		b.append("<hr/>").append(EOLN);
 		b.append(String.format("<a id=\"l%s\">#%s</a>%n", id, id));
 		b.append("<pre><code class=\"language-http\">");
@@ -91,11 +92,9 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 		b.append("</code></pre>").append(EOLN);
 
 		if (body != null) {
-			if (body.length > MAX_REQUEST_BODY) {
-				body = Arrays.copyOf(body, MAX_REQUEST_BODY);
-			}
+			final byte[] shown = body.length > MAX_REQUEST_BODY ? Arrays.copyOf(body, MAX_REQUEST_BODY) : body;
 			b.append("<pre><code class=\"language-json\">");
-			b.append(Utilities.escapeXmlText(new String(body, StandardCharsets.UTF_8))).append(EOLN);
+			b.append(Utilities.escapeXmlText(new String(shown, StandardCharsets.UTF_8))).append(EOLN);
 			b.append("</code></pre>").append(EOLN);
 
 			try {
@@ -105,7 +104,7 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 					this.debugCSValidateCode(b, body, id);
 				}
 			} catch (final Exception e) {
-				log.error("Error analyzing TX request", e);
+				log.debug("Unable to summarize the request {}: {}", id, e.getMessage());
 			}
 		} else if (url.endsWith("/metadata")) {
 			b.append(summary(id, "<strong>CapabilityStatement</strong>"));
@@ -119,7 +118,7 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 
 	@Override
 	protected String formatResponse(String outcome, List<String> headers, byte[] body, long elapsed) {
-		final StringBuilder b = new StringBuilder();
+		final StringBuilder b = new StringBuilder(this.headerOnce());
 		b.append("<br><pre><code class=\"language-http\">");
 		b.append(Utilities.escapeXml(outcome)).append(EOLN);
 		if (headers != null) {
@@ -138,13 +137,20 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 
 	@Override
 	protected String formatFailure(String error, long elapsed) {
-		return "<br><pre><code class=\"language-http\">No Response (" + Utilities.escapeXml(Utilities.describeDuration(elapsed))
+		return this.headerOnce() + "<br><pre><code class=\"language-http\">No Response (" + Utilities.escapeXml(Utilities.describeDuration(elapsed))
 			+ "): " + Utilities.escapeXml(error) + EOLN + "</code></pre>" + EOLN;
 	}
 
 	@Override
 	protected String formatNoOutcome() {
-		return "<br><pre><code class=\"language-http\">No outcome was recorded for this request" + EOLN + "</code></pre>" + EOLN;
+		return this.headerOnce() + "<br><pre><code class=\"language-http\">No outcome was recorded for this request" + EOLN + "</code></pre>" + EOLN;
+	}
+
+	/**
+	 * The scripts and styles, the first time; afterwards "".
+	 */
+	private String headerOnce() {
+		return this.headerWritten.compareAndSet(false, true) ? HEADER + EOLN : "";
 	}
 
 	private static String summary(final String id, final String text) {
@@ -155,18 +161,15 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 		final var params = this.fhirContext.newJsonParser().parseResource(Parameters.class,
 																		  new ByteArrayInputStream(body));
 		final var url = Optional.ofNullable(params.getParameterValue("url"))
-			.map(Object::toString)
-			.orElse(Optional.ofNullable(params.getParameter("valueSet"))
+			.map(Type::primitiveValue)
+			.orElseGet(() -> Optional.ofNullable(params.getParameter("valueSet"))
 						.map(Parameters.ParametersParameterComponent::getResource)
 						.map(ValueSet.class::cast)
 						.map(ValueSet::getUrl)
 						.orElse("unknown"));
 
-		if (params.hasParameter("coding")) {
-			final var coding = (Coding) params.getParameterValue("coding");
-			b.append(summary(id, "<strong>ValueSet $validate-code</strong> " + esc(coding.getSystem() + "#" + coding.getCode() + " in " + url)));
-		} else if (params.hasParameter("codeableConcept")) {
-			final var coding = ((CodeableConcept) params.getParameterValue("codeableConcept")).getCodingFirstRep();
+		final Coding coding = codingOf(params);
+		if (coding != null) {
 			b.append(summary(id, "<strong>ValueSet $validate-code</strong> " + esc(coding.getSystem() + "#" + coding.getCode() + " in " + url)));
 		} else if (params.hasParameter("code")) {
 			final var code = (CodeType) params.getParameterValue("code");
@@ -179,15 +182,24 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 	private void debugCSValidateCode(final StringBuilder b, final byte[] body, final String id) {
 		final var params = this.fhirContext.newJsonParser().parseResource(Parameters.class,
 																		  new ByteArrayInputStream(body));
-		Coding coding = null;
-		if (params.getParameterValue("coding") instanceof Coding c) {
-			coding = c;
-		} else if (params.getParameterValue("codeableConcept") instanceof CodeableConcept cc) {
-			coding = cc.getCodingFirstRep();
-		}
+		final Coding coding = codingOf(params);
 		if (coding != null) {
 			b.append(summary(id, "<strong>CodeSystem $validate-code</strong> " + esc(coding.getSystem() + "#" + coding.getCode())));
 		}
+	}
+
+	/**
+	 * The coding of a $validate-code request: the coding, or the first coding of the codeableConcept; null if there is
+	 * none.
+	 */
+	private static Coding codingOf(final Parameters params) {
+		if (params.getParameterValue("coding") instanceof Coding c) {
+			return c;
+		}
+		if (params.getParameterValue("codeableConcept") instanceof CodeableConcept cc) {
+			return cc.getCodingFirstRep();
+		}
+		return null;
 	}
 
 	private static String esc(final String s) {

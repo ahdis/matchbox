@@ -1561,17 +1561,23 @@ public class MatchboxEngine extends ValidationEngine {
 	}
 
 	/**
-	 * The settings for one validation, with the extensions the engine allows ({@link #isAnyExtensionsAllowed()},
-	 * {@link #getExtensionDomains()}). Since org.hl7.fhir.core 7.0.11 a validator from {@link #getValidator(FhirFormat)}
-	 * has no settings of its own, they're passed to each validation in a {@link ValidationFrame}.
+	 * The settings for one validation: those of the parameters, and the extensions the engine allows
+	 * ({@link #isAnyExtensionsAllowed()}, {@link #getExtensionDomains()}) in addition to those the parameters allow.
+	 * Since org.hl7.fhir.core 7.0.11 a validator from {@link #getValidator(FhirFormat)} has no settings of its own,
+	 * they're passed to each validation in a {@link ValidationFrame}.
 	 */
 	@Override
 	public ValidatorSettings getValidatorSettings(final InstanceValidatorParameters instanceValidatorParameters) throws IOException {
 		final ValidatorSettings settings = super.getValidatorSettings(instanceValidatorParameters);
-		settings.setAnyExtensionsAllowed(this.isAnyExtensionsAllowed());
-		settings.getExtensionDomains().clear();
+		if (this.isAnyExtensionsAllowed()) {
+			settings.setAnyExtensionsAllowed(true);
+		}
 		if (this.getExtensionDomains() != null) {
-			settings.getExtensionDomains().addAll(this.getExtensionDomains());
+			for (final String domain : this.getExtensionDomains()) {
+				if (!settings.getExtensionDomains().contains(domain)) {
+					settings.getExtensionDomains().add(domain);
+				}
+			}
 		}
 		return settings;
 	}

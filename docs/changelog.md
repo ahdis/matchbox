@@ -8,28 +8,40 @@
   not in the value set", and the failure is forgotten after 10 minutes; the terminology cache has a new version, so an
   existing cache folder is cleared when first used. The `InstanceValidator` was reorganised for multi-threading: a
   validator has no settings of its own any more, they're passed to each validation, and `MatchboxEngine` validates
-  this way. The matchbox patches are merged into the new core classes, the patch of the `conformsTo()` of the FML
-  engine, the document bundle validation (#348) and the matchbox policy advisor (example URLs in references) are
-  adapted to the new validator, the separate terminology cache of an engine copy and its cache keys with the code
-  system version (#721) are kept
+  this way. The matchbox patches are merged into the new core classes, the document bundle validation (#348) and the
+  matchbox policy advisor (example URLs in references) are adapted to the new validator, the separate terminology
+  cache of an engine copy and its cache keys with the code system version (#721) are kept
 - matchbox-engine API change: `MatchboxEngine.getValidator(FhirFormat)` returns a validator of the new kind (from
   `ValidationEngine`): it has no settings, its deprecated setters and getters (e.g. `setAnyExtensionsAllowed()`,
   `getExtensionDomains()`, `isAllowExamples()`) and its deprecated `validate()` methods without a `ValidationFrame`
   throw. Pass the settings of `getValidatorSettings()` (which contain the extensions the engine allows) in a
   `ValidationFrame`. `ValidationControl` (`getValidationControl()`, `setValidationControl()`) is gone, as are the
   retry count of the terminology clients and `HTMLClientLogger` in `org.hl7.fhir.services.utilities` (now in
-  `org.hl7.fhir.utilities`)
+  `org.hl7.fhir.utilities`). `getContext().newValidator()` throws: core 7.0.11 removed the `InstanceValidatorFactory`
+  that the engine set on its context
+- matchbox-engine: the extensions the engine allows (`setAnyExtensionsAllowed()`, `getExtensionDomains()`) are added to
+  those of the `InstanceValidatorParameters` of a validation (`getValidatorSettings(parameters)`). Before, a
+  validation with explicit parameters (e.g. `validate(location, source, format, parameters, record)`) used only the
+  extensions of the parameters, and one without (e.g. `validate(stream, format, profile)`) only those of the engine
+- matchbox-engine: `FHIRPathHostServices` is no longer a patched copy of the core class: `resolve()` in the Bundle
+  (#359) and `conformsTo()` of the FML transforms are in `MatchboxFHIRPathHostServices`, which
+  `MatchboxStructureMapUtilities` installs with `StructureMapTools.setHostServices()` (new in core 7.0.11)
 - FML transformations: `conformsTo()` in a map run by `transform(String, String)` and its overloads inherited from
   `ValidationEngine`, and by `transformVersion`, validates with the host services of core 7.0.11 that can validate
-  (the matchbox patch of `conformsTo()` needs the `MatchboxStructureMapUtilities`, which these transforms don't use)
-- Tests: `Issue721Test` checks the cache keys with the code system version with a code system whose content isn't
-  in the engine (`content` `not-present`): since core 7.0.11 the key also contains a hash of the content of a code
-  system that is in the engine, which tells two versions apart too
+  (`ValidatingFHIRPathHostServices`, with the default settings of the validator); the other transforms of matchbox
+  validate with the settings of the engine
+- Tests: `Issue721Test` checks the cache keys with the code system version (validation and subsumption) with a code
+  system whose content isn't in the engine (`content` `not-present`): since core 7.0.11 the key also contains a hash
+  of the content of a code system that is in the engine, which tells two versions apart too. `ValidatorSettingsTest`
+  checks that a reference to an example URL isn't fetched with `allowExampleUrls`, and the extensions of the engine and
+  of the parameters; `HTMLClientLoggerTest` the HTML log of the terminology requests
 - matchbox-engine: `com.github.spotbugs:spotbugs-annotations` is a provided, optional dependency (the core classes
   matchbox patches use `@SuppressFBWarnings`), as in org.hl7.fhir.core; it isn't part of the distributed software
 - matchbox-server: the HTML log of the terminology requests (`txLog` ending in `.html`) is written with the
   thread-safe logger of core 7.0.11: an entry is written when its response arrives, so the requests are in the order
-  they finished, and headers that carry secrets are masked
+  they finished, and headers that carry secrets are masked. The summary of a `ValueSet/$validate-code` request shows
+  the value of the `url` parameter (it showed `UriType[...]`), and is also made for a request larger than the 100 KB
+  of it that are written
 
 2026/12/22 Release 5.0.3
 

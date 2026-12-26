@@ -3,7 +3,6 @@
 cp ../org.hl7.fhir.core/org.hl7.fhir.utilities/src/main/java/org/hl7/fhir/utilities/npm/FilesystemPackageCacheManager.java matchbox-engine/src/main/java/org/hl7/fhir/utilities/npm/
 cp ../org.hl7.fhir.core/org.hl7.fhir.services/src/main/java/org/hl7/fhir/services/elementmodel/XmlParser.java matchbox-engine/src/main/java/org/hl7/fhir/services/elementmodel/
 cp ../org.hl7.fhir.core/org.hl7.fhir.services/src/main/java/org/hl7/fhir/services/elementmodel/Element.java matchbox-engine/src/main/java/org/hl7/fhir/services/elementmodel/
-cp ../org.hl7.fhir.core/org.hl7.fhir.services/src/main/java/org/hl7/fhir/services/fml/FHIRPathHostServices.java matchbox-engine/src/main/java/org/hl7/fhir/services/fml/
 cp ../org.hl7.fhir.core/org.hl7.fhir.services/src/main/java/org/hl7/fhir/services/fml/StructureMapTools.java matchbox-engine/src/main/java/org/hl7/fhir/services/fml/
 cp ../org.hl7.fhir.core/org.hl7.fhir.services/src/main/java/org/hl7/fhir/services/conformance/profile/ProfileUtilities.java matchbox-engine/src/main/java/org/hl7/fhir/services/conformance/profile/
 cp ../org.hl7.fhir.core/org.hl7.fhir.services/src/main/java/org/hl7/fhir/services/testfactory/TestDataFactory.java matchbox-engine/src/main/java/org/hl7/fhir/services/testfactory/

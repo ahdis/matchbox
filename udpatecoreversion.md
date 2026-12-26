@@ -75,7 +75,6 @@ The following files have matchbox-specific patches (as of the 7.0.11 update, ver
 | `ProfileUtilities.java` | findProfile | #424 |
 | `Element.java` | Type of converted choice elements in `convertToElement` | FML |
 | `XmlParser.java` | ST.r2b datatype handling, whitespace of non string types for CDA | #439 |
-| `FHIRPathHostServices.java` | FML resolve() in Bundle, conformsTo context: `conformsTo()` validates with a validator of the `MatchboxEngine` and its settings (core throws since 7.0.11, it uses a `ValidatingFHIRPathHostServices` where it has a validator) | #359 |
 | `StructureMapTools.java` | `actualType` given as the alias of a structure (no `matchbox patch` marker) | #67 |
 | `TestDataFactory.java` | 3-param lookup | core #1942 |
 | `BaseValidator.java` | ruleInv suppression uses invId instead of theMessage | Validation |
@@ -89,6 +88,10 @@ throwing HAPI-2861, the R5 `FHIRPathEngine` asks for it in its constructor since
 don't find this kind of break, only starting a server of that FHIR version does (`MatchboxApiR5Test`). The R4 and
 R4B `SearchParamExtractor` call `setLegacyFunctionArgumentFocus(true)` on their `FHIRPathEngine` (since 7.0.10),
 to evaluate function arguments as HAPI FHIR does.
+
+`FHIRPathHostServices.java` is no longer a patched copy since 7.0.11: its patches, `resolve()` in the Bundle (#359)
+and `conformsTo()` with the validator and the settings of the engine, are in `MatchboxFHIRPathHostServices`, which
+`MatchboxStructureMapUtilities` installs with `StructureMapTools.setHostServices()`.
 
 Since 7.0.11 a validator from `ValidationEngine.getValidator(format)` has no settings and no session of its own (the
 `InstanceValidator` was reorganised for multi-threading): they're passed to each `validate()` in a `ValidationFrame`,
