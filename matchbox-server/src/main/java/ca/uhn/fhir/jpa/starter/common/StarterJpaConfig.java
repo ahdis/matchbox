@@ -246,6 +246,8 @@ public class StarterJpaConfig {
 		config.addAllowedHeader("X-Requested-With");
 		config.addAllowedHeader("Prefer");
 		config.addAllowedHeader("x-cascade");
+		// matchbox patch: the API key of the LLM for one $validate request, from browser clients too (#746)
+		config.addAllowedHeader(ch.ahdis.matchbox.validation.ValidationProvider.HEADER_LLM_API_KEY);
 
 		List<String> allAllowedCORSOrigins = appProperties.getCors().getAllowed_origin();
 		allAllowedCORSOrigins.forEach(config::addAllowedOriginPattern);
