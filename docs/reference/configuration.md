@@ -112,13 +112,11 @@ See [Load implementation guides](../how-to/load-implementation-guides.md).
 | `google`       | [Google AI Gemini](https://ai.google.dev/)                                                                               | A chat model of the provider                                    |
 | `huggingface`  | [Hugging Face Inference Providers](https://huggingface.co/docs/inference-providers), `https://router.huggingface.co/v1` | A chat model available through the router                       |
 
-The model name is passed to the provider as it is: Matchbox does not restrict it. Providers retire models (OpenAI
-retires `gpt-4o`, `gpt-4o-mini`, `gpt-4.1` and `gpt-4.1-mini` on 14 January 2027): check the deprecations of your
-provider, e.g. [OpenAI](https://developers.openai.com/api/docs/deprecations), and update `llm.modelName` before the
-model is shut down. The provider, the model name and the
-API key are all required; if one of them is missing, the analysis is skipped and the validation result contains a
-warning. They can also be given for a single request, with the `$validate` parameters `llmProvider`, `llmModelName`
-and `llmApiKey`.
+The model name is passed to the provider as it is: Matchbox does not restrict it. Providers retire models: check the
+deprecations of your provider, e.g. [OpenAI](https://developers.openai.com/api/docs/deprecations), and update
+`llm.modelName` before the model is shut down. The provider, the model name and the API key are all required; if one of
+them is missing, the analysis is skipped and the validation result contains a warning. They can also be given for a
+single request, with the `$validate` parameters `llmProvider`, `llmModelName` and `llmApiKey`.
 
 See [Enable the AI analysis of validation results](../how-to/enable-ai-analysis.md).
 
