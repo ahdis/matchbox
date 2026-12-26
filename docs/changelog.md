@@ -42,6 +42,20 @@
   they finished, and headers that carry secrets are masked. The summary of a `ValueSet/$validate-code` request shows
   the value of the `url` parameter (it showed `UriType[...]`), and is also made for a request larger than the 100 KB
   of it that are written
+- Validation: the `ig` parameter of `$validate` (also of the MCP tool `validate-fhir-resource`) and the `ig` input of
+  the ITB API select an engine with the FHIR version of that implementation guide, as a validation without it does
+  (where the profile selects the guide), see [how an engine is
+  chosen](explanation/validation-engines.md#how-an-engine-is-chosen). The engine had the FHIR version of the server:
+  an R5 guide on an R4 server (with `hl7.fhir.r5.core`) was validated with an R4 engine, which reads its resources as
+  R4, an R4 guide on an R5 server with an R5 engine. This also concerns the web UI, which sends `ig` when a guide is
+  selected. A request with `fhirVersion` keeps it if it is another FHIR version than the server's: the web UI sends
+  the server's with every request, so that one gives the FHIR version of the guide. The core API is unchanged (`sv`,
+  otherwise the FHIR version of the first guide). The engines of the guides in `igsPreloaded` are created for the FHIR
+  version of the guide too, so that these requests use them: a preloaded R4B or R5 guide on an R4 server now has an
+  R4B or R5 engine, and may give other validation results
+- Documentation: [Run Matchbox with Docker](how-to/run-with-docker.md#own-application-yaml) has an example of an own
+  `application.yaml`, mounted as a directory or as a single file, with Docker Compose, and how to check that Matchbox
+  has read it (it starts with its defaults, without an error, when `/config` is empty)
 
 2026/12/22 Release 5.0.3
 

@@ -247,6 +247,34 @@ public class MatchboxValidationService {
 	}
 
 	/**
+	 * Sets the FHIR version of the validation parameters to the FHIR version of the implementation guide that they name
+	 * ({@code ig}): the resources of an implementation guide are read in its FHIR version, e.g. an R5 guide on an R4
+	 * server. This is the engine that the validation without the implementation guide gets, where the profile selects
+	 * it (see {@link MatchboxEngineSupport#getMatchboxEngine}), and the one of the preloaded implementation guides. For
+	 * the APIs that take the validation parameters as they are ({@code $validate}, ITB), before {@link #prepare}; the
+	 * core API has its own rule ({@code sv}).
+	 * <p>
+	 * Unless the parameters have another FHIR version than the server's, which the request asked for. A request with
+	 * the server's FHIR version gets the one of the implementation guide: the web UI sends every parameter of
+	 * {@code OperationDefinition/-s-validate} with its default value, {@code fhirVersion} too. Installs the
+	 * implementation guide if it is not installed, as {@link #prepare} does. Does nothing if the parameters don't name
+	 * an implementation guide, or if no engine can be created for its FHIR version, or in the 'onlyOneEngine' mode.
+	 *
+	 * @throws MatchboxEngineCreationException if it is not installed and cannot be installed.
+	 */
+	public void useFhirVersionOfIg(final @Nonnull CliContext cliContext) throws MatchboxEngineCreationException {
+		final String ig = cliContext.getIg();
+		if (ig == null || ig.isBlank() || this.matchboxProps.getContext().isOnlyOneEngine()
+			|| !Objects.equals(cliContext.getFhirVersion(), this.baseCliContext.getFhirVersion())) {
+			return;
+		}
+		// the packages are installed at startup and by a reload: not found before
+		this.matchboxEngineSupport.awaitInitialized();
+		this.installRequestedIgs(cliContext);
+		this.matchboxEngineSupport.findFhirVersionOfIg(ig).ifPresent(cliContext::setFhirVersion);
+	}
+
+	/**
 	 * Installs the implementation guides that the validation parameters name ({@code ig}, {@code igs}) and that are
 	 * not installed, see {@link OnDemandIgInstaller}: the engine would otherwise be created without them. This is the
 	 * same for every validation API.

@@ -26,6 +26,12 @@ implementation guide that contains the requested `profile`. If the implementatio
 isn't in read-only mode, Matchbox tries to install it first (see
 [auto-installation](../reference/operations.md#auto-install-ig)).
 
+The engine has the FHIR version of the implementation guide, not necessarily the one of the server: an R4 server with
+the package `hl7.fhir.r5.core` validates against an R5 implementation guide with an R5 engine, which reads its
+resources and the validated resource as R5. A request can ask for another FHIR version than the server's with the
+`fhirVersion` parameter; `fhirVersion` with the server's version gives the FHIR version of the implementation guide,
+because the web UI sends it with every request. In the [core API](../reference/core-api.md), `sv` always wins.
+
 ## The engine cache
 
 Creating an engine is expensive: the packages are read from the database and indexed, which can take half a minute and

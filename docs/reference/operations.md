@@ -38,7 +38,7 @@ Content-Type: application/fhir+json
 |------------------|-------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | _body_           | 1..1  | The resource to validate. The `Content-Type` header says whether it is `application/fhir+json` or `application/fhir+xml`.                                            |
 | `profile`        | 1..1  | The canonical URL of the profile to validate against, with an optional business version (`canonical|version`).                                                      |
-| `ig`             | 0..1  | The implementation guide and its version to use for the validation, e.g. `ch.fhir.ig.ch-core#3.0.0`.                                                                |
+| `ig`             | 0..1  | The implementation guide and its version to use for the validation, e.g. `ch.fhir.ig.ch-core#3.0.0`. The engine has its FHIR version, see [how an engine is chosen](../explanation/validation-engines.md#how-an-engine-is-chosen). |
 | other parameters | 0..1  | Any [validation parameter](configuration.md#validation-parameters), e.g. `txServer`, `analyzeErrorsWithLlm`; it overrides the default value of the configuration.   |
 | `llmProvider`, `llmModelName`, `llmApiKey` | 0..1 | The [LLM](configuration.md#llm) to use for the analysis of this validation, instead of the configured one. |
 

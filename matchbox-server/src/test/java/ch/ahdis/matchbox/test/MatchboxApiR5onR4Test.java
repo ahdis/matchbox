@@ -5,10 +5,15 @@ import ca.uhn.fhir.context.FhirContext;
 import ca.uhn.fhir.context.RuntimeResourceDefinition;
 import ca.uhn.fhir.jpa.starter.Application;
 
+import ch.ahdis.matchbox.engine.MatchboxEngine;
+import ch.ahdis.matchbox.itb.ItbClient;
+import com.google.gson.Gson;
+import com.google.gson.JsonParser;
 import ch.ahdis.matchbox.util.MatchboxEngineSupport;
 import org.apache.commons.io.FileUtils;
 import org.hl7.fhir.instance.model.api.*;
 import org.hl7.fhir.r4.model.OperationOutcome;
+import org.hl7.fhir.r4.model.Parameters;
 import org.hl7.fhir.r4.model.OperationOutcome.IssueSeverity;
 import org.hl7.fhir.r4.model.OperationOutcome.OperationOutcomeIssueComponent;
 import org.junit.jupiter.api.AfterAll;
@@ -32,8 +37,10 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT)
 @ContextConfiguration(classes = { Application.class })
@@ -62,6 +69,15 @@ public class MatchboxApiR5onR4Test {
   private String targetServer = "http://localhost:8085/matchboxv3";
 
   private final FhirContext context = FhirContext.forR4Cached();
+
+  /** A Patient of R4 and R5 */
+  private static final String PATIENT = """
+    {
+      "resourceType": "Patient",
+      "id": "example",
+      "active": true
+    }
+    """;
   private final HttpClient httpClient = HttpClient.newHttpClient();
 
   @Autowired
@@ -114,11 +130,11 @@ public class MatchboxApiR5onR4Test {
     return null;
   }
 
-  public String getIg(FhirContext ctx, IBaseOperationOutcome outcome) {
+  private String getValidationValue(FhirContext ctx, IBaseOperationOutcome outcome, String name) {
     IBaseExtension<?, ?> ext = getMatchboxValidationExtension(ctx, outcome);
     List<IBaseExtension<?, ?>> extensions = (List<IBaseExtension<?, ?>>) ext.getExtension();
     for (IBaseExtension<?, ?> next : extensions) {
-      if (next.getUrl().equals("ig")) {
+      if (next.getUrl().equals(name)) {
         IPrimitiveType<?> value = (IPrimitiveType<?>) next.getValue();
         return value.getValueAsString();
       }
@@ -126,16 +142,16 @@ public class MatchboxApiR5onR4Test {
     return null;
   }
 
+  public String getIg(FhirContext ctx, IBaseOperationOutcome outcome) {
+    return getValidationValue(ctx, outcome, "ig");
+  }
+
+  String getFhirVersion(FhirContext ctx, IBaseOperationOutcome outcome) {
+    return getValidationValue(ctx, outcome, "fhirVersion");
+  }
+
   public String getTxServer(FhirContext ctx, IBaseOperationOutcome outcome) {
-    IBaseExtension<?, ?> ext = getMatchboxValidationExtension(ctx, outcome);
-    List<IBaseExtension<?, ?>> extensions = (List<IBaseExtension<?, ?>>) ext.getExtension();
-    for (IBaseExtension<?, ?> next : extensions) {
-      if (next.getUrl().equals("txServer")) {
-        IPrimitiveType<?> value = (IPrimitiveType<?>) next.getValue();
-        return value.getValueAsString();
-      }
-    }
-    return null;
+    return getValidationValue(ctx, outcome, "txServer");
   }
 
   @Test
@@ -185,6 +201,88 @@ public class MatchboxApiR5onR4Test {
     assertEquals(0, getValidationFailures((OperationOutcome) operationOutcome));
     String sessionId2Core = getSessionId(this.context, operationOutcome);
     assertEquals(sessionIdCore, sessionId2Core);
+  }
+
+  @Test
+  void validateR5WithIgParameter() {
+    ValidationClient validationClient = new ValidationClient(this.context, this.targetServer + "/fhir");
+
+    String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
+    final var parameters = new Parameters();
+    parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
+
+    // with the ig parameter, the engine is for the FHIR version of the IG, not of the server
+    IBaseOperationOutcome withIg = validationClient.validate(PATIENT, profile, parameters);
+    assertEquals(0, getValidationFailures((OperationOutcome) withIg),
+                 this.context.newJsonParser().encodeResourceToString(withIg));
+    assertEquals("hl7.fhir.r5.core#5.0.0", getIg(this.context, withIg));
+    assertEquals("5.0.0", getFhirVersion(this.context, withIg));
+
+    // the same engine as without the ig parameter, where the profile selects the IG
+    IBaseOperationOutcome withoutIg = validationClient.validate(PATIENT, profile);
+    assertEquals(0, getValidationFailures((OperationOutcome) withoutIg));
+    assertEquals(getSessionId(this.context, withoutIg), getSessionId(this.context, withIg));
+
+    // and it is the preloaded engine (igsPreloaded), also created for the FHIR version of the IG
+    assertTrue(this.matchboxEngineSupport.getSessionCache().isPermanentEngine(getSessionId(this.context, withIg)));
+  }
+
+  @Test
+  void validateWithIgAndFhirVersionOfTheServer() {
+    ValidationClient validationClient = new ValidationClient(this.context, this.targetServer + "/fhir");
+
+    String profile = "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0";
+    // the web UI sends every parameter of OperationDefinition/-s-validate with its default, fhirVersion too
+    final var parameters = new Parameters();
+    parameters.addParameter("ig", "hl7.fhir.r5.core#5.0.0");
+    parameters.addParameter("fhirVersion", "4.0.1");
+
+    // the FHIR version of the server doesn't win over the FHIR version of the IG
+    IBaseOperationOutcome operationOutcome = validationClient.validate(PATIENT, profile, parameters);
+    assertEquals("5.0.0", getFhirVersion(this.context, operationOutcome),
+                 this.context.newJsonParser().encodeResourceToString(operationOutcome));
+    assertEquals(getSessionId(this.context, validationClient.validate(PATIENT, profile)),
+                 getSessionId(this.context, operationOutcome));
+  }
+
+  @Test
+  void validateR5WithIgParameterItb() throws Exception {
+    final var client = new ItbClient(this.targetServer + "/itb/fhir/");
+
+    // the ITB API has the same engine for the ig input as $validate for the ig parameter
+    final var tar = client.validate(PATIENT, Map.of("profiles",
+                                                                "http://hl7.org/fhir/StructureDefinition/Patient|5.0.0",
+                                                                "ig", "hl7.fhir.r5.core#5.0.0"));
+    final String operationOutcome = tar.getContext().getItem().stream()
+      .filter(item -> "operationOutcome".equals(item.getName())).findFirst().orElseThrow().getValue();
+    assertEquals("5.0.0", getFhirVersion(this.context,
+                                         (IBaseOperationOutcome) this.context.newJsonParser().parseResource(operationOutcome)),
+                 operationOutcome);
+  }
+
+  @Test
+  void validateR5WithIgsCoreApi() throws Exception {
+    // the core API has its own rule: sv if it is given, otherwise the FHIR version of the first implementation guide
+    final String files = "\"filesToValidate\": [{\"fileName\": \"patient.json\", \"fileType\": \"json\", "
+      + "\"fileContent\": " + new Gson().toJson(PATIENT) + "}]";
+    final String context = "\"igs\": [\"" + MatchboxEngine.PACKAGE_R5_UV_EXTENSIONS + "\"], "
+      + "\"profiles\": [\"http://hl7.org/fhir/StructureDefinition/Patient\"]";
+
+    final String withoutSv = this.coreSessionId("{\"cliContext\": {" + context + "}, " + files + "}");
+    assertEquals("5.0.0", this.matchboxEngineSupport.getSessionCache().fetchEngine(withoutSv).getVersion());
+    // sv=4.0.1, the FHIR version of the server, is not replaced by the one of the implementation guide
+    final String withSv = this.coreSessionId("{\"cliContext\": {\"sv\": \"4.0.1\", " + context + "}, " + files + "}");
+    assertEquals("4.0.1", this.matchboxEngineSupport.getSessionCache().fetchEngine(withSv).getVersion());
+  }
+
+  private String coreSessionId(final String body) throws Exception {
+    final HttpRequest request = HttpRequest.newBuilder(new URI(this.targetServer + "/core/validate"))
+      .header("Content-Type", "application/json")
+      .POST(HttpRequest.BodyPublishers.ofString(body))
+      .build();
+    final var response = this.httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+    assertEquals(200, response.statusCode(), response.body());
+    return JsonParser.parseString(response.body()).getAsJsonObject().get("sessionId").getAsString();
   }
 
   @Test

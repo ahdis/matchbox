@@ -221,6 +221,7 @@ public class ItbValidationWs {
 
 		final PreparedValidation prepared;
 		try {
+			this.validationService.useFhirVersionOfIg(cliContext);
 			prepared = this.validationService.prepare(selection, cliContext, false);
 		} catch (final MatchboxValidationService.EngineNotInitializedException e) {
 			// Nothing was validated, and the same request may succeed later: neither SUCCESS nor FAILURE

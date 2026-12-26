@@ -191,6 +191,7 @@ public class ValidationProvider {
 
 		final PreparedValidation prepared;
 		try {
+			this.validationService.useFhirVersionOfIg(cliContext);
 			prepared = this.validationService.prepare(selection, cliContext, reload);
 		} catch (final MatchboxEngineCreationException e) {
 			return this.getOoForError(e.getMessage());
