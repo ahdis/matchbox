@@ -5277,7 +5277,7 @@ public class InstanceValidator extends BaseValidator  implements IResourceValida
     if (refType == IValidationPolicyAdvisor.ReferenceDestinationType.CONTAINED || refType == IValidationPolicyAdvisor.ReferenceDestinationType.INTERNAL) {
       pol = ReferenceValidationPolicy.CHECK_VALID;
     } else {
-      // matchbox patch: the ValidationContext, as for a canonical, so that the advisor can read the settings (allowExamplesInReferences)
+      // matchbox patch: the ValidationContext, as for a canonical, so that the advisor can read the settings (allowExamplesInReferences), hapifhir/org.hl7.fhir.core#3005
       pol = policyAdvisor.policyForReference(resourceValidator(), valContext, path, ref, refType);
     }
 

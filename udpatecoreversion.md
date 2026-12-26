@@ -79,7 +79,7 @@ The following files have matchbox-specific patches (as of the 7.0.11 update, ver
 | `TestDataFactory.java` | 3-param lookup | core #1942 |
 | `BaseValidator.java` | ruleInv suppression uses invId instead of theMessage | Validation |
 | `BundleValidator.java` | Profile-based validation of document bundle entries | #348 |
-| `InstanceValidator.java` | warnings of referenced resources don't fail the referrer (#543), xver extensions (#138), resolveReferencesInBundle (#359, with a `ValidationFrame` of its own since 7.0.11), `policyForReference()` of a Reference gets the `ValidationContext` as for a canonical, so that `ValidationPolicyAdvisor` can read `allowExamplesInReferences` (since 7.0.11) | Multiple |
+| `InstanceValidator.java` | warnings of referenced resources don't fail the referrer (#543), xver extensions (#138), resolveReferencesInBundle (#359, with a `ValidationFrame` of its own since 7.0.11), `policyForReference()` of a Reference gets the `ValidationContext` as for a canonical, so that `ValidationPolicyAdvisor` can read `allowExamplesInReferences` (since 7.0.11, hapifhir/org.hl7.fhir.core#3005) | Multiple |
 
 matchbox-server overrides HAPI FHIR classes that HAPI builds with an older core: `HapiWorkerContext` (DSTU3, R4, R4B,
 R5), `WorkerContextValidationSupportAdapter` and `TermReadSvcImpl` (the version convertors have no conversion path
