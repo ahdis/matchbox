@@ -15,7 +15,7 @@ matchbox:
     context:
       llm:
         provider: openai
-        modelName: gpt-4o-mini
+        modelName: gpt-6-luna
         apiKey: sk-xxx
 ```
 

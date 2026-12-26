@@ -64,6 +64,10 @@
 - Build: a `.gitattributes` keeps the Java sources at LF line endings in every working copy, also on Windows with
   `core.autocrlf=true`, as org.hl7.fhir.core does since hapifhir/org.hl7.fhir.core#2958. The guide for the core update
   (`udpatecoreversion.md`) says for which core releases the line endings still have to be converted (#728)
+- Documentation: the examples of the AI analysis use current models (`gpt-6-luna` instead of `gpt-4o-mini`, which
+  OpenAI retires on 14 January 2027, and `claude-sonnet-5-6` instead of the retired `claude-3-5-sonnet-20241022`), and
+  the configuration reference says to check the deprecations of the provider; matchbox passes the model name to the
+  provider as it is, so no code changes (#641)
 
 2026/12/22 Release 5.0.3
 
