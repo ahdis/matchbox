@@ -255,6 +255,83 @@ class MatchboxApiR4Test {
 		assertSingleError(outcome, "No content provided");
 	}
 
+	/**
+	 * The API key of the LLM for one request (#746): read from the header X-LLM-API-Key, and the parameter llmApiKey is
+	 * logged as REDACTED in the access log. An unsupported provider shows whether the key arrived, without calling an
+	 * LLM: with a key the connector fails with "Unsupported LLM provider", without one the configuration is invalid.
+	 */
+	@Test
+	void llmApiKeyFromTheHeaderAndRedactedInTheAccessLog() throws Exception {
+		final String query = "/fhir/$validate?profile=" + profileCore("Patient")
+			+ "&analyzeErrorsWithLlm=true&llmProvider=unsupported-test-provider&llmModelName=test-model";
+		final String patient = """
+			{"resourceType": "Patient", "gender": "mannlich"}""";
+
+		// the key in the header reaches the configuration of the LLM
+		String outcome = this.postValidate(query, patient, "header-key");
+		assertTrue(outcome.contains("Unsupported LLM provider"), outcome);
+
+		// no key: the configuration is invalid
+		outcome = this.postValidate(query, patient, null);
+		assertTrue(outcome.contains("the LLM configuration is invalid"), outcome);
+
+		// a browser client may send the header (CORS preflight)
+		final HttpRequest preflight = HttpRequest.newBuilder(new URI(TARGET_SERVER + query))
+			.method("OPTIONS", HttpRequest.BodyPublishers.noBody())
+			.header("Origin", "http://browser.example.org")
+			.header("Access-Control-Request-Method", "POST")
+			.header("Access-Control-Request-Headers", "content-type,x-llm-api-key")
+			.build();
+		final HttpResponse<String> preflightResponse = this.httpClient.send(preflight, HttpResponse.BodyHandlers.ofString());
+		assertEquals(200, preflightResponse.statusCode(), preflightResponse.body());
+		final String allowedHeaders = preflightResponse.headers().firstValue("Access-Control-Allow-Headers").orElse("");
+		assertTrue(allowedHeaders.toLowerCase().contains("x-llm-api-key"), allowedHeaders);
+
+		// the key in the parameter still works, and the access log doesn't contain it
+		final var accessLogger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger("fhirtest.access");
+		final var previousLevel = accessLogger.getLevel();
+		final var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+		appender.start();
+		accessLogger.addAppender(appender);
+		accessLogger.setLevel(ch.qos.logback.classic.Level.INFO);
+		try {
+			outcome = this.postValidate(query + "&llmApiKey=secret-in-the-url", patient, null);
+			assertTrue(outcome.contains("Unsupported LLM provider"), outcome);
+
+			// the interceptor logs when the processing is completed, which can be just after the response
+			final long deadline = System.currentTimeMillis() + 5000;
+			List<String> lines = List.of();
+			while (System.currentTimeMillis() < deadline) {
+				lines = appender.list.stream().map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+					.filter(line -> line.contains("llmApiKey")).toList();
+				if (!lines.isEmpty()) {
+					break;
+				}
+				Thread.sleep(50);
+			}
+			assertEquals(1, lines.size(), appender.list.toString());
+			assertTrue(lines.getFirst().contains("llmApiKey=REDACTED"), lines.getFirst());
+			assertFalse(lines.getFirst().contains("secret-in-the-url"), lines.getFirst());
+		} finally {
+			accessLogger.setLevel(previousLevel);
+			accessLogger.detachAppender(appender);
+		}
+	}
+
+	private String postValidate(final String pathAndQuery, final String body, final @jakarta.annotation.Nullable String llmApiKeyHeader)
+		throws Exception {
+		final var builder = HttpRequest.newBuilder(new URI(TARGET_SERVER + pathAndQuery))
+			.header("Content-Type", "application/fhir+json")
+			.header("Accept", "application/fhir+json")
+			.POST(HttpRequest.BodyPublishers.ofString(body));
+		if (llmApiKeyHeader != null) {
+			builder.header(ch.ahdis.matchbox.validation.ValidationProvider.HEADER_LLM_API_KEY, llmApiKeyHeader);
+		}
+		final HttpResponse<String> response = this.httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+		assertEquals(200, response.statusCode(), response.body());
+		return response.body();
+	}
+
 	private static void assertSingleError(final OperationOutcome outcome, final String diagnostics) {
 		assertEquals(1, outcome.getIssue().size());
 		assertEquals(IssueSeverity.ERROR, outcome.getIssueFirstRep().getSeverity());

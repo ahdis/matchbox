@@ -102,6 +102,9 @@
         <!-- Micrometer version of Spring Boot, keep it in step with spring_boot_version: micrometer-observation comes from
              Spring Boot, micrometer-core and micrometer-commons are managed here -->
         <micrometer_version>1.16.10</micrometer_version>
+        <!-- On an update, compare the default sensitive query parameters of the OpenTelemetry instrumentation
+             (HttpConstants.SENSITIVE_QUERY_PARAMETERS) with the list in matchbox-server's application.yaml, which
+             replaces them (#746) -->
         <spring_boot_telemetry_version>2.34.0</spring_boot_telemetry_version>
 
         <excludePackageNames>org.hl7.*:ca.uhn.*</excludePackageNames>

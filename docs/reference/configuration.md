@@ -114,8 +114,9 @@ See [Load implementation guides](../how-to/load-implementation-guides.md).
 
 The model name is passed to the provider as it is: Matchbox does not restrict it. The provider, the model name and the
 API key are all required; if one of them is missing, the analysis is skipped and the validation result contains a
-warning. They can also be given for a single request, with the `$validate` parameters `llmProvider`, `llmModelName`
-and `llmApiKey`.
+warning. They can also be given for a single request, with the `$validate` parameters `llmProvider` and
+`llmModelName`, and the API key in the HTTP header `X-LLM-API-Key` (or the parameter `llmApiKey`, see
+[`$validate`](operations.md#validate)).
 
 See [Enable the AI analysis of validation results](../how-to/enable-ai-analysis.md).
 
