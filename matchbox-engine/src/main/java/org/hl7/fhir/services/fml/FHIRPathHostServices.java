@@ -1,11 +1,6 @@
 package org.hl7.fhir.services.fml;
 
 import org.apache.commons.lang3.NotImplementedException;
-import org.hl7.fhir.services.elementmodel.Element;
-import org.hl7.fhir.services.fhirpath.FHIRPathEngine;
-import org.hl7.fhir.services.fhirpath.FHIRPathUtilityClasses;
-import org.hl7.fhir.services.fhirpath.IHostApplicationServices;
-import org.hl7.fhir.services.fhirpath.TypeDetails;
 import org.hl7.fhir.exceptions.FHIRException;
 import org.hl7.fhir.exceptions.PathEngineException;
 import org.hl7.fhir.model.Base;
@@ -13,7 +8,11 @@ import org.hl7.fhir.model.core.Identifier;
 import org.hl7.fhir.model.core.Resource;
 import org.hl7.fhir.model.core.ValueSet;
 import org.hl7.fhir.model.core.VersionResolutionRules;
-import org.hl7.fhir.services.validation.IResourceValidator;
+import org.hl7.fhir.services.elementmodel.Element;
+import org.hl7.fhir.services.fhirpath.FHIRPathEngine;
+import org.hl7.fhir.services.fhirpath.FHIRPathUtilityClasses;
+import org.hl7.fhir.services.fhirpath.IHostApplicationServices;
+import org.hl7.fhir.services.fhirpath.TypeDetails;
 import org.hl7.fhir.utilities.fhirpath.FHIRPathConstantEvaluationMode;
 import org.hl7.fhir.utilities.validation.ValidationMessage;
 
@@ -104,7 +103,8 @@ public class FHIRPathHostServices implements IHostApplicationServices {
   public Base resolveReference(FHIRPathEngine engine, Object appContext, String url, Identifier identifier, Base refContext) throws FHIRException {
     // matchbox patch FML resolve() in Bundle #359
     try {
-        ValidationContext valContext = new ValidationContext(null, (Element) refContext);
+        // a frame of its own (since 7.0.11 a ValidationContext must have one): this isn't a validation, it only resolves in the Bundle
+        ValidationContext valContext = new ValidationContext(new org.hl7.fhir.validation.ValidationFrame(new org.hl7.fhir.validation.ValidatorSettings(), new org.hl7.fhir.services.validation.ValidatorSession(), new ArrayList<>()), (Element) refContext);
         Base base = getValidationHostServices().resolveReference(engine, valContext, url, identifier, refContext);
         if (base != null) {
           return base;
@@ -127,27 +127,27 @@ public class FHIRPathHostServices implements IHostApplicationServices {
 
   @Override
   public boolean conformsToProfile(FHIRPathEngine engine, Object appContext, Base item, String url) throws FHIRException {
-    // IResourceValidator val = engine.getWorker().newValidator();
     // matchbox patch: we need the same conformToProfile context as we have in the matchbox engine
-    // matchbox 3.1.0
-    IResourceValidator val = null;
-    try {
-        val = ((ch.ahdis.matchbox.mappinglanguage.MatchboxStructureMapUtilities) structureMapTools).getEngine()
-                .getValidator(FhirFormat.JSON);
-    } catch (IOException e) {
-        throw new NotImplementedException(
-                "Not done yet (FFHIRPathHostServices.conformsToProfile), engine could not be created");
-    }
+    // (core 7.0.11 throws here, it uses a ValidatingFHIRPathHostServices where it has a validator)
+    ch.ahdis.matchbox.engine.MatchboxEngine mbEngine = ((ch.ahdis.matchbox.mappinglanguage.MatchboxStructureMapUtilities) structureMapTools).getEngine();
+    org.hl7.fhir.validation.instance.InstanceValidator val;
     List<ValidationMessage> valerrors = new ArrayList<ValidationMessage>();
+    org.hl7.fhir.validation.ValidationFrame frame;
+    try {
+      val = mbEngine.getValidator(FhirFormat.JSON);
+      frame = new org.hl7.fhir.validation.ValidationFrame(mbEngine.getValidatorSettings(), new org.hl7.fhir.services.validation.ValidatorSession(), appContext, valerrors);
+    } catch (IOException e) {
+      throw new FHIRException("Unable to evaluate conformsTo('"+url+"'): the validator could not be created", e);
+    }
     if (item instanceof Resource) {
-      val.validate(appContext, valerrors, (Resource) item, url);
+      val.validate(frame, (Resource) item, url);
       return noErrorValidationMessages(valerrors);
     }
     if (item instanceof Element) {
-      val.validate(appContext, valerrors, null, (Element) item, url);
+      val.validate(frame, null, (Element) item, url);
       return noErrorValidationMessages(valerrors);
     }
-    throw new NotImplementedException("Not done yet (FHIRPathHostServices.conformsToProfile), when item is not element or not resource");
+    throw new FHIRException("Unable to evaluate conformsTo('"+url+"'): the item is not an element or a resource");
   }
 
   @Override

@@ -514,15 +514,8 @@ public final class HapiWorkerContext extends I18nBase implements IWorkerContext 
 		return null;
 	}
 
-	@Override
-	public int getClientRetryCount() {
-		throw new UnsupportedOperationException(Msg.code(2193));
-	}
-
-	@Override
-	public IWorkerContext setClientRetryCount(int value) {
-		throw new UnsupportedOperationException(Msg.code(2194));
-	}
+	// matchbox patch: getClientRetryCount() and setClientRetryCount() are removed, they're gone from IWorkerContext
+	// in org.hl7.fhir.core 7.0.11
 
 	@Override
 	public TimeTracker clock() {

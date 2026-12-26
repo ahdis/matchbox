@@ -31,7 +31,7 @@ matchbox carries patched copies of classes it can't change otherwise:
 
 - org.hl7.fhir.core classes in `matchbox-engine/src/main/java/org/hl7/fhir/**`, copied by `updatehapi.sh`, the patches
   listed in the table of `udpatecoreversion.md` (which also describes the core update), and
-  `matchbox-server/.../org/hl7/fhir/services/utilities/HTMLClientLogger` (a rewrite of the core class).
+  `matchbox-server/.../org/hl7/fhir/utilities/HTMLClientLogger` (a rewrite of the core class).
 - HAPI FHIR classes in `matchbox-server/src/main/java/ca/uhn/fhir/**` and `org/hl7/fhir/**` (e.g. `HapiWorkerContext`
   of DSTU3, R4, R4B and R5, `WorkerContextValidationSupportAdapter`, `BaseParser`, `JpaConfig`, `PackageLoaderSvc`,
   `TermReadSvcImpl`).

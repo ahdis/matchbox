@@ -25,7 +25,7 @@ The files under these paths are of four kinds:
 4. **Matchbox's own code**: classes with no upstream counterpart, e.g. the `Mb*` classes in `ca/uhn/fhir/jpa/**`
    (`MbInstalledStructureDefinitionEntity`). Change them like any other matchbox code.
 
-`matchbox-server/.../org/hl7/fhir/services/utilities/HTMLClientLogger.java` is special: a rewrite of the core class
+`matchbox-server/.../org/hl7/fhir/utilities/HTMLClientLogger.java` is special: a rewrite of the core class
 (decompiled, then changed: R4 `FhirContext` pretty-printing). It isn't merged three-way. Check it by hand when a core
 update changes the upstream class.
 

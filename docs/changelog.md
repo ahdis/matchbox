@@ -1,3 +1,36 @@
+2026/12/xx Release 5.0.4
+
+- Upgrade to FHIR Core [7.0.11](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.11) (from 7.0.10),
+  e.g. regexes in content are checked for catastrophic backtracking (ReDoS) without running them; the status of what
+  a resource depends on (draft, active, retired, experimental) is checked; `ImplementationGuide.global` is ignored, a
+  resource is no longer validated against the global profiles of the loaded IGs; a code enumerated more than once in
+  a ValueSet is a warning; when a terminology server can't answer, the result is a server error and not "the code is
+  not in the value set", and the failure is forgotten after 10 minutes; the terminology cache has a new version, so an
+  existing cache folder is cleared when first used. The `InstanceValidator` was reorganised for multi-threading: a
+  validator has no settings of its own any more, they're passed to each validation, and `MatchboxEngine` validates
+  this way. The matchbox patches are merged into the new core classes, the patch of the `conformsTo()` of the FML
+  engine, the document bundle validation (#348) and the matchbox policy advisor (example URLs in references) are
+  adapted to the new validator, the separate terminology cache of an engine copy and its cache keys with the code
+  system version (#721) are kept
+- matchbox-engine API change: `MatchboxEngine.getValidator(FhirFormat)` returns a validator of the new kind (from
+  `ValidationEngine`): it has no settings, its deprecated setters and getters (e.g. `setAnyExtensionsAllowed()`,
+  `getExtensionDomains()`, `isAllowExamples()`) and its deprecated `validate()` methods without a `ValidationFrame`
+  throw. Pass the settings of `getValidatorSettings()` (which contain the extensions the engine allows) in a
+  `ValidationFrame`. `ValidationControl` (`getValidationControl()`, `setValidationControl()`) is gone, as are the
+  retry count of the terminology clients and `HTMLClientLogger` in `org.hl7.fhir.services.utilities` (now in
+  `org.hl7.fhir.utilities`)
+- FML transformations: `conformsTo()` in a map run by `transform(String, String)` and its overloads inherited from
+  `ValidationEngine`, and by `transformVersion`, validates with the host services of core 7.0.11 that can validate
+  (the matchbox patch of `conformsTo()` needs the `MatchboxStructureMapUtilities`, which these transforms don't use)
+- Tests: `Issue721Test` checks the cache keys with the code system version with a code system whose content isn't
+  in the engine (`content` `not-present`): since core 7.0.11 the key also contains a hash of the content of a code
+  system that is in the engine, which tells two versions apart too
+- matchbox-engine: `com.github.spotbugs:spotbugs-annotations` is a provided, optional dependency (the core classes
+  matchbox patches use `@SuppressFBWarnings`), as in org.hl7.fhir.core; it isn't part of the distributed software
+- matchbox-server: the HTML log of the terminology requests (`txLog` ending in `.html`) is written with the
+  thread-safe logger of core 7.0.11: an entry is written when its response arrives, so the requests are in the order
+  they finished, and headers that carry secrets are masked
+
 2026/12/22 Release 5.0.3
 
 - Documentation: the [SBOMs](reference/docker-image.md#sbom) of the Docker image, matchbox-server and matchbox-engine,

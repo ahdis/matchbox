@@ -3,9 +3,8 @@ package org.hl7.fhir.standalone.context;
 import lombok.Getter;
 import lombok.Setter;
 import org.hl7.fhir.exceptions.FHIRException;
-import org.hl7.fhir.model.core.*;
 import org.hl7.fhir.model.core.Enumerations.CodeSystemContentMode;
-import org.hl7.fhir.model.utilities.CodeSystemUtilities;
+import org.hl7.fhir.model.core.*;
 import org.hl7.fhir.services.context.CanonicalResourceProxy;
 import org.hl7.fhir.utilities.NaturalOrderComparator;
 import org.hl7.fhir.utilities.Utilities;
@@ -156,6 +155,9 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
   private Map<String, CachedCanonicalResource<T>> masterDefinitions;
   private Map<String, CachedCanonicalResource<T>> indexedResources;
   private Map<String, List<CachedCanonicalResource<T>>> supplements; // general index based on CodeSystem.supplements
+  // whether any supplement with the url of the code system it supplements has been added: nearly always false, and
+  // then there is nothing to look for (see getSupplementWithCodeSystemUrl)
+  private boolean hasSupplementsWithCodeSystemUrl;
   private String version; // for debugging purposes
 
   // Core package resources that an hl7.terminology package also provides (see see()). hl7.terminology's
@@ -211,6 +213,7 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
     }
     pinnedOnly.clear();
     pinnedOnly.putAll(source.pinnedOnly);
+    hasSupplementsWithCodeSystemUrl = source.hasSupplementsWithCodeSystemUrl;
   }
 
   public boolean register(CanonicalResourceProxy canonicalResourceProxy, PackageInformation packageInfo) {
@@ -223,8 +226,15 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
 
   public void see(T r, PackageInformation packgeInfo) {
     if (r != null) {
+      if (r instanceof CodeSystem) {
+        noteSupplementWithCodeSystemUrl(r.getUrl(), ((CodeSystem) r).getSupplements());
+      }
       if (!r.hasId()) {
-        r.setId(UUID.randomUUID().toString());
+        if (r.isFrozen()) {
+          throw new IllegalStateException("Cannot register a frozen resource that does not have an ID");
+        } else {
+          r.setId(UUID.randomUUID().toString());
+        }
       }
       if (packgeInfo != null) {
         CachedCanonicalResource<T> cr = indexedResources.get(packgeInfo.getVID()+":"+ r.getUrl() + "|" + r.getVersion());
@@ -262,6 +272,9 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
 
     // -- 2. preparation -----------------------------------------------------------------------------
     if (cr.resource != null && cr.getPackageInfo() != null) {
+      if (cr.resource.isFrozen()) {
+        throw new IllegalStateException("Cannot register a frozen resource as part of a package ("+cr.getPackageInfo().getVID()+"), because its source package can't be set: "+cr.getUrl());
+      }
       cr.resource.setSourcePackage(cr.getPackageInfo());
     }
 
@@ -282,7 +295,7 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
     // in step - so look the url up instead of scanning. Scanning made each hl7.terminology package cost
     // O(resources already loaded), which is why the THO loads got slower the later they came: the vsac
     // packages ahead of them add ~70k ValueSets that can never match this url
-    if (cr.getPackageInfo() != null && cr.getPackageInfo().isTHO() && cr.getUrl() != null) {
+    if (isTHOPackage(cr.getPackageInfo()) && cr.getUrl() != null) {
       List<CachedCanonicalResource<T>> sameUrl = listForUrl.get(cr.getUrl());
       if (sameUrl != null) {
         List<CachedCanonicalResource<T>> toDrop = new ArrayList<>();
@@ -533,6 +546,7 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
   private void addToSupplements(CachedCanonicalResource<T> cr) {
     String surl = cr.supplements();
     if (surl != null) {
+      noteSupplementWithCodeSystemUrl(cr.getUrl(), surl);
       List<CachedCanonicalResource<T>> list = supplements.get(surl);
       if (list == null) {
         list = new ArrayList<>();
@@ -607,7 +621,7 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
   }
 
   private static boolean isTHOPackage(PackageInformation packageInfo) {
-    return packageInfo != null && packageInfo.getId() != null && packageInfo.getId().startsWith("hl7.terminology");
+    return packageInfo != null && packageInfo.isTHO();
   }
 
   private boolean thoProvides(String url) {
@@ -1011,6 +1025,59 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
     }
   }
 
+  /**
+   * Whether a supplement has the url of the code system it supplements. That's not allowed: with url|version, it claims
+   * to be a version of that code system, which it isn't. supplements can have a version, and it makes no difference
+   */
+  public static boolean isSupplementWithCodeSystemUrl(String url, String supplements) {
+    if (url == null || supplements == null) {
+      return false;
+    }
+    int i = supplements.indexOf('|');
+    return url.equals(i > -1 ? supplements.substring(0, i) : supplements);
+  }
+
+  private void noteSupplementWithCodeSystemUrl(String url, String supplements) {
+    if (isSupplementWithCodeSystemUrl(url, supplements)) {
+      hasSupplementsWithCodeSystemUrl = true;
+    }
+  }
+
+  /**
+   * whether there might be a supplement with the url of the code system it supplements: if not, there's no need to ask
+   * about each code system
+   */
+  public boolean mayHaveSupplementsWithCodeSystemUrl() {
+    return hasSupplementsWithCodeSystemUrl;
+  }
+
+  /**
+   * @return url|version of a supplement that has the url of the code system it supplements, for the code system with
+   *   this url (without a version), or null if there isn't one
+   */
+  public String getSupplementWithCodeSystemUrl(String url) {
+    List<CachedCanonicalResource<T>> list = hasSupplementsWithCodeSystemUrl ? listForUrl.get(url) : null;
+    if (list != null) {
+      for (CachedCanonicalResource<T> t : list) {
+        if (isSupplementWithCodeSystemUrl(url, t.supplements())) {
+          return t.hasVersion() ? url + "|" + t.getVersion() : url;
+        }
+      }
+    }
+    return null;
+  }
+
+  /** every supplement, whatever it supplements */
+  public List<T> getAllSupplements() {
+    List<T> res = new ArrayList<>();
+    for (List<CachedCanonicalResource<T>> list : supplements.values()) {
+      for (CachedCanonicalResource<T> t : list) {
+        res.add(t.getResource());
+      }
+    }
+    return res;
+  }
+
   public List<T> getSupplements(T cr) {
     if (cr == null) {
       return new ArrayList<T>();
@@ -1066,6 +1133,7 @@ public class CanonicalResourceManager<T extends CanonicalResource> {
     allResources.clear();
     indexedResources.clear();
     pinnedOnly.clear();
+    hasSupplementsWithCodeSystemUrl = false;
 
   }
 

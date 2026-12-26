@@ -1,9 +1,14 @@
 package org.hl7.fhir.services.testfactory;
 
 import lombok.extern.slf4j.Slf4j;
-import org.hl7.fhir.model.utilities.formats.FhirFormat;
-import org.hl7.fhir.services.terminology.ValueSetExpansionOutcome;
 import org.hl7.fhir.exceptions.FHIRException;
+import org.hl7.fhir.model.Base;
+import org.hl7.fhir.model.core.StringType;
+import org.hl7.fhir.model.core.StructureDefinition;
+import org.hl7.fhir.model.core.ValueSet;
+import org.hl7.fhir.model.core.VersionResolutionRules;
+import org.hl7.fhir.model.utilities.formats.FhirFormat;
+import org.hl7.fhir.model.utilities.formats.OutputStyle;
 import org.hl7.fhir.services.context.IWorkerContext;
 import org.hl7.fhir.services.elementmodel.Element;
 import org.hl7.fhir.services.elementmodel.Manager;
@@ -15,14 +20,9 @@ import org.hl7.fhir.services.fhirpath.TypeDetails;
 import org.hl7.fhir.services.liquid.BaseTableWrapper;
 import org.hl7.fhir.services.liquid.LiquidEngine;
 import org.hl7.fhir.services.liquid.LiquidEngine.LiquidDocument;
-import org.hl7.fhir.model.Base;
-import org.hl7.fhir.model.core.StringType;
-import org.hl7.fhir.model.core.StructureDefinition;
-import org.hl7.fhir.model.core.ValueSet;
+import org.hl7.fhir.services.terminology.ValueSetExpansionOutcome;
 import org.hl7.fhir.services.testfactory.dataprovider.TableDataProvider;
 import org.hl7.fhir.services.testfactory.dataprovider.ValueSetDataProvider;
-import org.hl7.fhir.model.core.VersionResolutionRules;
-import org.hl7.fhir.model.utilities.formats.OutputStyle;
 import org.hl7.fhir.utilities.CommaSeparatedStringBuilder;
 import org.hl7.fhir.utilities.FileUtilities;
 import org.hl7.fhir.utilities.Utilities;
@@ -360,10 +360,47 @@ public class TestDataFactory extends org.hl7.fhir.utilities.LimitedExecutionCont
   }
 
   private void checkDownloadBaseData() throws IOException {
-    localData = ManagedFileAccess.file(Utilities.path("[tmp]", "fhir-test-data.db"));  
-    File localInfo = ManagedFileAccess.file(Utilities.path("[tmp]", "fhir-test-data.json"));  
     try {
-      JsonObject local = localInfo.exists() ? JsonParser.parseObject(localInfo) : null; 
+      localData = getBaseData(true);
+    } catch (Exception e) {
+      log(e.getMessage());
+      throw e;
+    }
+  }
+
+  /**
+   * The database is large, and the connection is sometimes dropped part way through, so that is tried once more. An
+   * answer that is an error isn't
+   */
+  private static HTTPResult downloadBaseData(String url) throws IOException {
+    HTTPResult res;
+    try {
+      res = ManagedWebAccess.get(Utilities.strings("general"), url);
+    } catch (IOException e) {
+      log.warn("Downloading "+url+" failed ("+e.getMessage()+"): trying once more");
+      res = ManagedWebAccess.get(Utilities.strings("general"), url);
+    }
+    res.checkThrowException(); // or else an error page is saved as the database
+    return res;
+  }
+
+  /**
+   * The database of base test data, which is downloaded if there isn't a complete copy of it in the temp folder.
+   *
+   * fhir-test-data.json is only written once the whole database has been saved, so a database without it is one that
+   * wasn't completely saved, and is downloaded again
+   *
+   * @param checkForUpdate whether to check for a later version when there is a complete copy (which is used anyway if
+   *                       the later version can't be downloaded)
+   */
+  public static synchronized File getBaseData(boolean checkForUpdate) throws IOException {
+    File data = ManagedFileAccess.file(Utilities.path("[tmp]", "fhir-test-data.db"));
+    File info = ManagedFileAccess.file(Utilities.path("[tmp]", "fhir-test-data.json"));
+    if (!checkForUpdate && data.exists() && info.exists()) {
+      return data;
+    }
+    try {
+      JsonObject local = data.exists() && info.exists() ? JsonParser.parseObject(info) : null;
       JsonObject json = JsonParser.parseObjectFromUrl("https://www.fhir.org/downloads/test-data-versions.json");
       JsonObject current = json.forceArray("versions").get(0).asJsonObject();
       if (current == null) {
@@ -378,18 +415,19 @@ public class TestDataFactory extends org.hl7.fhir.utilities.LimitedExecutionCont
         throw new FHIRException("No filename on current information about FHIR downloads");
       }
       if (local == null || !date.equals(local.asString("date"))) {
-        HTTPResult data = ManagedWebAccess.get(Utilities.strings("general"), "https://www.fhir.org/downloads/"+filename);
-        FileUtilities.bytesToFile(data.getContent(), localData);
-        local = new JsonObject();
-        local.set("date", date);
-        JsonParser.compose(current, localInfo, true);
+        HTTPResult download = downloadBaseData("https://www.fhir.org/downloads/"+filename);
+        if (info.exists() && !info.delete()) {
+          throw new IOException("Unable to delete "+info.getAbsolutePath());
+        }
+        FileUtilities.bytesToFile(download.getContent(), data);
+        JsonParser.compose(current, info, true);
       }
     } catch (Exception e) {
-      if (!localData.exists()) {
-        log("Unable to download copy of FHIR testing data: "+ e.getMessage());
+      if (!data.exists() || !info.exists()) {
         throw new FHIRException("Unable to download copy of FHIR testing data: "+e.getMessage(), e);
       }
     }
+    return data;
   }
 
   private byte[] runBundle(StructureDefinition profile, ProfileBasedFactory factory, TableDataProvider tbl) throws IOException, FHIRException, SQLException {
