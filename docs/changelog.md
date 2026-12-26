@@ -14,6 +14,9 @@
 - Documentation: [Run Matchbox with Docker](how-to/run-with-docker.md#own-application-yaml) has an example of an own
   `application.yaml`, mounted as a directory or as a single file, with Docker Compose, and how to check that Matchbox
   has read it (it starts with its defaults, without an error, when `/config` is empty)
+- Build: a `.gitattributes` keeps the Java sources at LF line endings in every working copy, also on Windows with
+  `core.autocrlf=true`, as org.hl7.fhir.core does since hapifhir/org.hl7.fhir.core#2958. The guide for the core update
+  (`udpatecoreversion.md`) says for which core releases the line endings still have to be converted (#728)
 
 2026/12/22 Release 5.0.3
 
