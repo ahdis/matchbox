@@ -28,7 +28,7 @@
   `MatchboxStructureMapUtilities` installs with `StructureMapTools.setHostServices()` (new in core 7.0.11)
 - matchbox-engine: `MatchboxEngine.evaluateFhirPath()` evaluates with a validation context and the settings of the
   engine: `conformsTo()` threw a NullPointerException, and `resolve()` found no resource (also not in the Bundle of
-  the input)
+  the input). This also changes the results of the FHIRPath service of the ITB API
 - FML transformations: `conformsTo()` in a map run by `transform(String, String)` and its overloads inherited from
   `ValidationEngine`, and by `transformVersion`, validates with the host services of core 7.0.11 that can validate
   (`ValidatingFHIRPathHostServices`, with the default settings of the validator); the other transforms of matchbox

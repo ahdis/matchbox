@@ -1418,8 +1418,9 @@ public class MatchboxEngine extends ValidationEngine {
 	}
 
 	/**
-	 * Sets the parents the validator navigates (resolve() goes up to the Bundle), as {@code InstanceValidator} does
-	 * before it validates.
+	 * Sets the parents the validator navigates, as the private {@code InstanceValidator.setParents} does before it
+	 * validates: a {@code ValidationContext} requires them on its root, {@code resolve()} uses them to find the resource
+	 * that contains a {@code #id} reference, and the validation of {@code conformsTo()} uses them.
 	 */
 	private static void setParentsForValidator(final Element element, final @Nullable Element parent) {
 		element.setParentForValidator(parent);
