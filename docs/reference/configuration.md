@@ -108,7 +108,7 @@ See [Load implementation guides](../how-to/load-implementation-guides.md).
 | `llm.provider` | Service                                                                                                                  | `llm.modelName`                                                 |
 |----------------|--------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | `openai`       | [OpenAI](https://openai.com/index/openai-api/)                                                                           | A chat model of the provider, e.g. `gpt-6-luna`                 |
-| `anthropic`    | [Anthropic](https://www.anthropic.com/api)                                                                               | A chat model of the provider, e.g. `claude-opus-5-5`            |
+| `anthropic`    | [Anthropic](https://www.anthropic.com/api)                                                                               | A chat model of the provider, e.g. `claude-sonnet-5-5`          |
 | `google`       | [Google AI Gemini](https://ai.google.dev/)                                                                               | A chat model of the provider                                    |
 | `huggingface`  | [Hugging Face Inference Providers](https://huggingface.co/docs/inference-providers), `https://router.huggingface.co/v1` | A chat model available through the router                       |
 
@@ -179,7 +179,7 @@ matchbox:
           - "regex:Binding for path (.+) has no source, so can't be checked"
       llm:
         provider: anthropic
-        modelName: claude-opus-5-5
+        modelName: claude-sonnet-5-5
         # apiKey: set it with the environment variable MATCHBOX_FHIR_CONTEXT_LLM_APIKEY rather than in this file
     validation:
       analyzeErrorsWithLlm: true
