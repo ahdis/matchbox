@@ -11,7 +11,7 @@ import org.hl7.fhir.services.validation.IResourceValidator;
 import org.hl7.fhir.services.validation.IValidationPolicyAdvisor;
 import org.hl7.fhir.services.validation.constants.ReferenceValidationPolicy;
 import org.hl7.fhir.validation.instance.advisor.BasePolicyAdvisorForFullValidation;
-import org.hl7.fhir.validation.instance.InstanceValidator;
+import org.hl7.fhir.validation.instance.utils.ValidationContext;
 import org.jspecify.annotations.Nullable;
 
 public class ValidationPolicyAdvisor extends BasePolicyAdvisorForFullValidation {
@@ -29,7 +29,7 @@ public class ValidationPolicyAdvisor extends BasePolicyAdvisorForFullValidation 
     public ReferenceValidationPolicy policyForReference(IResourceValidator validator, @Nullable Object appContext, @Nullable String path,
 																		  @Nullable String url, IValidationPolicyAdvisor.ReferenceDestinationType destinationType) {
         if (url!=null && (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("urn:"))) {
-            if (validator instanceof InstanceValidator && ((InstanceValidator)validator).isAllowExamples() && (url.contains("example.org") || url.contains("acme.com") || url.contains("acme.org"))) {
+            if (isAllowExamples(appContext) && (url.contains("example.org") || url.contains("acme.com") || url.contains("acme.org"))) {
                 return ReferenceValidationPolicy.IGNORE;
             }
             if (path!=null && path.startsWith("Bundle")) {
@@ -42,6 +42,15 @@ public class ValidationPolicyAdvisor extends BasePolicyAdvisorForFullValidation 
             return ReferenceValidationPolicy.CHECK_VALID;
         }
         return ReferenceValidationPolicy.IGNORE;
+    }
+
+    /**
+     * Whether the validation allows example URLs in references. Since org.hl7.fhir.core 7.0.11 the settings are in the
+     * ValidationContext the validator passes as the appContext (the validator itself has no settings, unless it was
+     * created the old way)
+     */
+    private static boolean isAllowExamples(@Nullable Object appContext) {
+        return appContext instanceof ValidationContext valContext && valContext.getFrame().getSettings().isAllowExamplesInReferences();
     }
 
     @Override

@@ -2,6 +2,7 @@ package ch.ahdis.matchbox.engine.tests;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -80,6 +81,11 @@ class Issue721Test {
 		assertNull(copy.getContext().getTxCache().getFolder());
 	}
 
+	/**
+	 * The engines have the content of the code system: since org.hl7.fhir.core 7.0.11 the cache key contains a hash of
+	 * it, which would tell the versions apart also in a shared cache. That the copies have their own cache is tested
+	 * by {@link #copiesHaveTheirOwnTerminologyCache()}.
+	 */
 	@Test
 	void codeIsValidatedWithTheCodeSystemVersionOfTheEngine() throws Exception {
 		final MatchboxEngine engineV1 = this.engineWithCodeSystem("1.0.0", "152", "032", CODE_V1_ONLY);
@@ -97,13 +103,17 @@ class Issue721Test {
 	/**
 	 * A result that the engine with version 1.0.0 got from a terminology server is saved in the cache folder, which the
 	 * engines share. The engine with version 2.0.0 loads the folder, and must not take the result for its own.
+	 * <p>
+	 * The engines have the code system without its content (the terminology server has it): since org.hl7.fhir.core
+	 * 7.0.11 the cache key contains a hash of the content of a code system that is here, which tells the versions apart
+	 * too, but not of one whose content isn't.
 	 */
 	@Test
 	void savedResultsOfAnotherCodeSystemVersionAreNotUsed(final @TempDir Path folder) throws Exception {
 		final ValidationOptions options = ValidationOptions.defaults();
 		final Coding coding = new Coding(CS_URL, CODE_V2_ONLY, null);
 
-		final MatchboxEngine engineV1 = this.engineWithCodeSystem("1.0.0", "152", "032", CODE_V1_ONLY);
+		final MatchboxEngine engineV1 = this.engineWithCodeSystemWithoutContent("1.0.0");
 		engineV1.useTxCacheFolder(folder.toString());
 		final SimpleWorkerContext contextV1 = engineV1.getContext();
 		final TerminologyCache cacheV1 = contextV1.getTxCache();
@@ -115,11 +125,15 @@ class Issue721Test {
 			TerminologyCache.PERMANENT);
 		cacheV1.save();
 		assertEquals(SAVED_BY_V1, contextV1.validateCode(options, coding, null).getMessage());
+		// another engine with the same version reads the saved result from the folder
+		final MatchboxEngine otherV1 = this.engineWithCodeSystemWithoutContent("1.0.0");
+		otherV1.useTxCacheFolder(folder.toString());
+		assertEquals(SAVED_BY_V1, otherV1.getContext().validateCode(options, coding, null).getMessage());
 
-		final MatchboxEngine engineV2 = this.engineWithCodeSystem("2.0.0", "152", "032", CODE_V2_ONLY);
+		final MatchboxEngine engineV2 = this.engineWithCodeSystemWithoutContent("2.0.0");
 		engineV2.useTxCacheFolder(folder.toString());
 		final ValidationResult result = engineV2.getContext().validateCode(options, coding, null);
-		assertTrue(result.isOk(), result.getMessage());
+		assertNotEquals(SAVED_BY_V1, result.getMessage());
 	}
 
 	/**
@@ -133,7 +147,7 @@ class Issue721Test {
 		concept.addCoding(new Coding(CS_URL, CODE_V2_ONLY, null));
 		concept.addCoding(new Coding("http://matchbox.health/test/CodeSystem/unknown", "x", null));
 
-		final MatchboxEngine engineV1 = this.engineWithCodeSystem("1.0.0", "152", "032", CODE_V1_ONLY);
+		final MatchboxEngine engineV1 = this.engineWithCodeSystemWithoutContent("1.0.0");
 		engineV1.useTxCacheFolder(folder.toString());
 		final SimpleWorkerContext contextV1 = engineV1.getContext();
 		final TerminologyCache cacheV1 = contextV1.getTxCache();
@@ -146,18 +160,51 @@ class Issue721Test {
 		assertEquals(SAVED_BY_V1, contextV1.validateCode(options, concept, null).getMessage());
 		assertFalse(concept.getCodingList().get(0).hasVersion(), "the key is made of a copy");
 
-		final MatchboxEngine engineV2 = this.engineWithCodeSystem("2.0.0", "152", "032", CODE_V2_ONLY);
+		final MatchboxEngine engineV2 = this.engineWithCodeSystemWithoutContent("2.0.0");
 		engineV2.useTxCacheFolder(folder.toString());
 		final ValidationResult result = engineV2.getContext().validateCode(options, concept, null);
-		assertTrue(result.isOk(), result.getMessage());
+		assertNotEquals(SAVED_BY_V1, result.getMessage());
 	}
 
 	/**
-	 * The result of a subsumption test is saved in the cache folder, also if the engine tested it itself: the engine
-	 * with a version of the code system in which 032 is not a child of 152 must not use the result of the other one.
+	 * The result of a subsumption test that a terminology server gave the engine with version 1.0.0 is saved in the
+	 * cache folder. The engine with version 2.0.0, in which 032 isn't a child of 152, must not use it. The engines have
+	 * the code system without its content, see {@link #savedResultsOfAnotherCodeSystemVersionAreNotUsed}.
 	 */
 	@Test
 	void savedSubsumptionOfAnotherCodeSystemVersionIsNotUsed(final @TempDir Path folder) throws Exception {
+		final ValidationOptions options = ValidationOptions.defaults();
+		final Coding parent = new Coding(CS_URL, "152", null);
+		final Coding child = new Coding(CS_URL, "032", null);
+
+		final MatchboxEngine engineV1 = this.engineWithCodeSystemWithoutContent("1.0.0");
+		engineV1.useTxCacheFolder(folder.toString());
+		final SimpleWorkerContext contextV1 = engineV1.getContext();
+		final TerminologyCache cacheV1 = contextV1.getTxCache();
+		// what the engine caches when the terminology server answers, under the key the engine uses
+		cacheV1.cacheSubsumes(
+			cacheV1.generateSubsumesToken(options, contextV1.codingForCacheKey(parent), contextV1.codingForCacheKey(child),
+				contextV1.getExpansionParameters()),
+			true, true);
+		cacheV1.save();
+		assertEquals(Boolean.TRUE, contextV1.subsumes(options, parent, child));
+		// another engine with the same version reads the saved result from the folder
+		final MatchboxEngine otherV1 = this.engineWithCodeSystemWithoutContent("1.0.0");
+		otherV1.useTxCacheFolder(folder.toString());
+		assertEquals(Boolean.TRUE, otherV1.getContext().subsumes(options, parent, child));
+
+		final MatchboxEngine engineV2 = this.engineWithCodeSystemWithoutContent("2.0.0");
+		engineV2.useTxCacheFolder(folder.toString());
+		assertNotEquals(Boolean.TRUE, engineV2.getContext().subsumes(options, parent, child));
+	}
+
+	/**
+	 * The subsumption test of an engine with the content of the code system: the engine with a version of the code
+	 * system in which 032 is not a child of 152 must not use the saved result of the other one. Since org.hl7.fhir.core
+	 * 7.0.11 the cache key also contains a hash of the content, which tells the versions apart too.
+	 */
+	@Test
+	void savedSubsumptionOfAnotherCodeSystemContentIsNotUsed(final @TempDir Path folder) throws Exception {
 		final ValidationOptions options = ValidationOptions.defaults();
 		final Coding parent = new Coding(CS_URL, "152", null);
 		final Coding child = new Coding(CS_URL, "032", null);
@@ -201,6 +248,21 @@ class Issue721Test {
 		for (final String code : codes) {
 			cs.addConcept().setCode(code).setDisplay("Code " + code);
 		}
+		final MatchboxEngine engine = new MatchboxEngine(this.main);
+		engine.getContext().cacheResource(cs);
+		return engine;
+	}
+
+	/**
+	 * An engine with the code system without its content, as if the terminology server had it.
+	 */
+	private MatchboxEngine engineWithCodeSystemWithoutContent(final String version) throws Exception {
+		final CodeSystem cs = new CodeSystem();
+		cs.setId("issue721");
+		cs.setUrl(CS_URL);
+		cs.setVersion(version);
+		cs.setStatus(Enumerations.PublicationStatus.ACTIVE);
+		cs.setContent(Enumerations.CodeSystemContentMode.NOTPRESENT);
 		final MatchboxEngine engine = new MatchboxEngine(this.main);
 		engine.getContext().cacheResource(cs);
 		return engine;

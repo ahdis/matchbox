@@ -82,10 +82,15 @@ import org.hl7.fhir.utilities.validation.ValidationMessage;
 import org.hl7.fhir.utilities.xhtml.NodeType;
 import org.hl7.fhir.utilities.xhtml.XhtmlNode;
 import org.hl7.fhir.validation.IgLoader;
+import org.hl7.fhir.services.validation.ValidatorSession;
 import org.hl7.fhir.validation.ValidationEngine;
+import org.hl7.fhir.validation.ValidationFrame;
+import org.hl7.fhir.validation.ValidatorSettings;
 import org.hl7.fhir.validation.ValidatorUtils;
 import org.hl7.fhir.validation.service.PassiveExpiringSessionCache;
 import org.hl7.fhir.validation.instance.InstanceValidator;
+import org.hl7.fhir.validation.instance.utils.ValidationContext;
+import org.hl7.fhir.validation.service.model.InstanceValidatorParameters;
 
 import ch.ahdis.matchbox.engine.cli.VersionUtil;
 import ch.ahdis.matchbox.engine.exception.IgLoadException;
@@ -215,7 +220,6 @@ public class MatchboxEngine extends ValidationEngine {
 	        throw new FHIRException("Error loading UCUM from embedded ucum-essence.xml: "+e.getMessage(), e);
 	      }
   	  context.setExpansionParameters(makeExpProfile());
-  	  context.setValidatorFactory(new org.hl7.fhir.validation.instance.InstanceValidatorFactory());
       FHIRPathEngine fhirPathEngine = new FHIRPathEngine(context);
       fhirPathEngine.setAllowDoubleQuotes(false);
       this.setFhirPathEngine(fhirPathEngine);
@@ -840,7 +844,7 @@ public class MatchboxEngine extends ValidationEngine {
 	/**
 	 * The transform of {@link ValidationEngine}, which {@code transform(String, String)} (the CLI) and
 	 * {@code transform(byte[], FhirFormat, String, FhirFormat)} call too, with the limits of this engine (#731). A copy of
-	 * {@code ValidationEngine.transform(ByteProvider, FhirFormat, String)} of org.hl7.fhir.core 7.0.10 (see
+	 * {@code ValidationEngine.transform(ByteProvider, FhirFormat, String)} of org.hl7.fhir.core 7.0.11 (see
 	 * udpatecoreversion.md), with the core {@code StructureMapTools}, not {@link MatchboxStructureMapUtilities}.
 	 */
 	@Override
@@ -875,14 +879,14 @@ public class MatchboxEngine extends ValidationEngine {
 
 	/**
 	 * The part that {@code ValidationEngine.transform(ByteProvider, FhirFormat, String)} and
-	 * {@code ValidationEngine.transformVersion} of org.hl7.fhir.core 7.0.10 share: the core {@code StructureMapTools}
-	 * (here with the limits of this engine) and the map.
+	 * {@code ValidationEngine.transformVersion} of org.hl7.fhir.core 7.0.11 share: the core {@code StructureMapTools}
+	 * with host services that can validate ({@code conformsTo()}), here with the limits of this engine, and the map.
 	 */
 	private CoreTransform prepareCoreTransform(final String mapUri) {
 		final SimpleWorkerContext context = this.getContext();
 		final List<Base> outputs = new ArrayList<>();
-		final StructureMapTools scu = new StructureMapTools(context,
-			new org.hl7.fhir.validation.TransformSupportServices(outputs, this.getMapLog(), context));
+		final StructureMapTools scu = org.hl7.fhir.validation.ValidatingFHIRPathHostServices.attachTo(new StructureMapTools(context,
+			new org.hl7.fhir.validation.TransformSupportServices(outputs, this.getMapLog(), context)));
 		this.applyTransformLimits(scu);
 		final StructureMap map = context.fetchResource(StructureMap.class, mapUri, org.hl7.fhir.model.core.VersionResolutionRules.defaultRule());
 		if (map == null) {
@@ -892,7 +896,7 @@ public class MatchboxEngine extends ValidationEngine {
 	}
 
 	/**
-	 * A copy of the private {@code ValidationEngine.getSourceResourceFromStructureMap} of org.hl7.fhir.core 7.0.10.
+	 * A copy of the private {@code ValidationEngine.getSourceResourceFromStructureMap} of org.hl7.fhir.core 7.0.11.
 	 */
 	private static StructureDefinition getSourceResourceFromStructureMap(final StructureMapTools scu, final StructureMap map) {
 		StructureMap.StructureMapGroupComponent g = map.getGroupList().get(0);
@@ -909,7 +913,7 @@ public class MatchboxEngine extends ValidationEngine {
 	/**
 	 * Converts a resource to another FHIR version (the CLI's {@code -to-version}), with the limits of this engine when it
 	 * converts with the StructureMaps of {@code hl7.fhir.xver.r4} (#731). A copy of
-	 * {@code ValidationEngine.transformVersion} of org.hl7.fhir.core 7.0.10 (see udpatecoreversion.md).
+	 * {@code ValidationEngine.transformVersion} of org.hl7.fhir.core 7.0.11 (see udpatecoreversion.md).
 	 */
 	@Override
 	public byte[] transformVersion(final String source, final String targetVer, final FhirFormat format,
@@ -954,7 +958,7 @@ public class MatchboxEngine extends ValidationEngine {
 
 	/**
 	 * The URL of the StructureMap that converts a resource type between two FHIR versions, a copy of the private
-	 * {@code ValidationEngine.getMapId} of org.hl7.fhir.core 7.0.10.
+	 * {@code ValidationEngine.getMapId} of org.hl7.fhir.core 7.0.11.
 	 */
 	private static String getVersionMapId(final String version, final String type, final String targetVer) {
 		if (VersionUtilities.isR2Ver(version)) {
@@ -1182,7 +1186,8 @@ public class MatchboxEngine extends ValidationEngine {
 		log.info("Validating against " + profile);
 		final List<ValidationMessage> messages = new ArrayList<>();
 		final InstanceValidator validator = getValidator(format);
-		validator.validate(null, messages, stream, format, (sd != null) ? new ArrayList<>(List.of(sd)) :  new ArrayList<>());
+		final ValidationFrame frame = new ValidationFrame(getValidatorSettings(), new ValidatorSession(), messages);
+		validator.validate(frame, stream, format, (sd != null) ? new ArrayList<>(List.of(sd)) :  new ArrayList<>());
 		log.info("Finished validation against " + profile);
 		return this.filterValidationMessages(messages);
 	}
@@ -1404,9 +1409,24 @@ public class MatchboxEngine extends ValidationEngine {
 		FHIRPathEngine fpe = this.getValidator(null).getFHIRPathEngine();
 		Element e = Manager.parseSingle(this.getContext(), new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
 				(inputJson ? FhirFormat.JSON : FhirFormat.XML));
-		//ExpressionNode exp = fpe.parse(expression);
-		return fpe.evaluateToString(e, expression);
-		//return fpe.evaluateToString(new ValidatorHostContext(this.getContext(), e), e, e, e, exp);
+		// the host services of the validator (resolve(), conformsTo()) need a ValidationContext, with the input as the
+		// resource and the settings of the engine
+		setParentsForValidator(e, null);
+		final var frame = new ValidationFrame(this.getValidatorSettings(), new ValidatorSession(), new ArrayList<>());
+		final var valContext = new ValidationContext(frame, e);
+		return fpe.evaluateToString(valContext, e, e, e, fpe.parse(expression));
+	}
+
+	/**
+	 * Sets the parents the validator navigates, as the private {@code InstanceValidator.setParents} does before it
+	 * validates: a {@code ValidationContext} requires them on its root, {@code resolve()} uses them to find the resource
+	 * that contains a {@code #id} reference, and the validation of {@code conformsTo()} uses them.
+	 */
+	private static void setParentsForValidator(final Element element, final @Nullable Element parent) {
+		element.setParentForValidator(parent);
+		for (final Element child : element.getChildList()) {
+			setParentsForValidator(child, element);
+		}
 	}
 
 
@@ -1556,15 +1576,26 @@ public class MatchboxEngine extends ValidationEngine {
 		return Collections.emptySet();
 	}
 
+	/**
+	 * The settings for one validation: those of the parameters, and the extensions the engine allows
+	 * ({@link #isAnyExtensionsAllowed()}, {@link #getExtensionDomains()}) in addition to those the parameters allow.
+	 * Since org.hl7.fhir.core 7.0.11 a validator from {@link #getValidator(FhirFormat)} has no settings of its own,
+	 * they're passed to each validation in a {@link ValidationFrame}.
+	 */
 	@Override
-	public InstanceValidator getValidator(final @Nullable FhirFormat format) throws FHIRException, IOException {
-		final var validator = super.getValidator(format);
-		validator.setAnyExtensionsAllowed(this.isAnyExtensionsAllowed());
-		validator.getExtensionDomains().clear();
-		if (this.getExtensionDomains() != null) {
-			validator.getExtensionDomains().addAll(this.getExtensionDomains());
+	public ValidatorSettings getValidatorSettings(final InstanceValidatorParameters instanceValidatorParameters) throws IOException {
+		final ValidatorSettings settings = super.getValidatorSettings(instanceValidatorParameters);
+		if (this.isAnyExtensionsAllowed()) {
+			settings.setAnyExtensionsAllowed(true);
 		}
-		return validator;
+		if (this.getExtensionDomains() != null) {
+			for (final String domain : this.getExtensionDomains()) {
+				if (!settings.getExtensionDomains().contains(domain)) {
+					settings.getExtensionDomains().add(domain);
+				}
+			}
+		}
+		return settings;
 	}
 
 	/**

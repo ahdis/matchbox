@@ -65,6 +65,8 @@ public class MatchboxStructureMapUtilities extends StructureMapTools {
 		this.engine = engine;
 		this.contextUtilites = new ContextUtilities(this.worker);
 		super.setDebug(true);
+		// resolve() in the Bundle (#359), conformsTo() with the validator and the settings of the engine
+		this.setHostServices(new MatchboxFHIRPathHostServices(this, engine));
 	}
 
 	public MatchboxStructureMapUtilities(IWorkerContext worker, MatchboxEngine engine) {

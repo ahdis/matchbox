@@ -53,7 +53,7 @@ All matchbox-specific patches are marked with `matchbox patch` comments in the s
 
 ### Patched files and their patches
 
-The following files have matchbox-specific patches (as of the 7.0.10 update, versionless R6 modules):
+The following files have matchbox-specific patches (as of the 7.0.11 update, versionless R6 modules):
 
 | File | Patch Description | Issue |
 |------|------------------|-------|
@@ -75,12 +75,11 @@ The following files have matchbox-specific patches (as of the 7.0.10 update, ver
 | `ProfileUtilities.java` | findProfile | #424 |
 | `Element.java` | Type of converted choice elements in `convertToElement` | FML |
 | `XmlParser.java` | ST.r2b datatype handling, whitespace of non string types for CDA | #439 |
-| `FHIRPathHostServices.java` | FML resolve() in Bundle, conformsTo context | #359 |
 | `StructureMapTools.java` | `actualType` given as the alias of a structure (no `matchbox patch` marker) | #67 |
 | `TestDataFactory.java` | 3-param lookup | core #1942 |
 | `BaseValidator.java` | ruleInv suppression uses invId instead of theMessage | Validation |
 | `BundleValidator.java` | Profile-based validation of document bundle entries | #348 |
-| `InstanceValidator.java` | warnings of referenced resources don't fail the referrer (#543), xver extensions (#138), resolveReferencesInBundle (#359) | Multiple |
+| `InstanceValidator.java` | warnings of referenced resources don't fail the referrer (#543), xver extensions (#138), resolveReferencesInBundle (#359, with a `ValidationFrame` of its own since 7.0.11), `policyForReference()` of a Reference gets the `ValidationContext` as for a canonical, so that `ValidationPolicyAdvisor` can read `allowExamplesInReferences` (since 7.0.11, hapifhir/org.hl7.fhir.core#3005) | Multiple |
 
 matchbox-server overrides HAPI FHIR classes that HAPI builds with an older core: `HapiWorkerContext` (DSTU3, R4, R4B,
 R5), `WorkerContextValidationSupportAdapter` and `TermReadSvcImpl` (the version convertors have no conversion path
@@ -89,6 +88,20 @@ throwing HAPI-2861, the R5 `FHIRPathEngine` asks for it in its constructor since
 don't find this kind of break, only starting a server of that FHIR version does (`MatchboxApiR5Test`). The R4 and
 R4B `SearchParamExtractor` call `setLegacyFunctionArgumentFocus(true)` on their `FHIRPathEngine` (since 7.0.10),
 to evaluate function arguments as HAPI FHIR does.
+
+`FHIRPathHostServices.java` is no longer a patched copy since 7.0.11: its patches, `resolve()` in the Bundle (#359)
+and `conformsTo()` with the validator and the settings of the engine, are in `MatchboxFHIRPathHostServices`, which
+`MatchboxStructureMapUtilities` installs with `StructureMapTools.setHostServices()`.
+
+Since 7.0.11 a validator from `ValidationEngine.getValidator(format)` has no settings and no session of its own (the
+`InstanceValidator` was reorganised for multi-threading): they're passed to each `validate()` in a `ValidationFrame`,
+and the deprecated setters and getters of the validator throw. `MatchboxEngine` sets the extensions it allows in
+`getValidatorSettings(InstanceValidatorParameters)`, and validates with a frame. `ValidationPolicyAdvisor` reads the
+settings from the `ValidationContext` it gets as the appContext. The matchbox-server rewrite of `HTMLClientLogger`
+moved with the core class to `org.hl7.fhir.utilities` and extends `BaseClientLogger`; the retry count is gone from
+`IWorkerContext`, so the HAPI FHIR overrides no longer implement `getClientRetryCount()` and `setClientRetryCount()`.
+The patched core classes use `@SuppressFBWarnings`: `spotbugs-annotations` is a provided, optional dependency of
+matchbox-engine, as in core.
 
 Since 7.0.10 `ValidationEngine` has the fetch cache that `MatchboxEngine` had (`fetch()`, `setFetchCacheMaxSize()`),
 `MatchboxEngine` inherits it.

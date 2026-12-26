@@ -74,6 +74,14 @@
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
         </dependency>
+        <!-- @SuppressFBWarnings in the patched core classes (since 7.0.11). LGPL: provided and optional, as in
+             org.hl7.fhir.core, not part of the distributed software -->
+        <dependency>
+            <groupId>com.github.spotbugs</groupId>
+            <artifactId>spotbugs-annotations</artifactId>
+            <scope>provided</scope>
+            <optional>true</optional>
+        </dependency>
 
         <!-- Manual upgrade of Jackson -->
         <dependency>

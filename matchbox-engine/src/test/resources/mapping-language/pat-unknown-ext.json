@@ -1,0 +1,9 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {
+      "url": "http://matchbox.health/test/StructureDefinition/not-defined",
+      "valueString": "an extension that no package defines"
+    }
+  ]
+}

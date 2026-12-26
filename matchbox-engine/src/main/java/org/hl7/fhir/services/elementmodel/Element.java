@@ -4,22 +4,22 @@ import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.Validate;
 import org.hl7.fhir.exceptions.FHIRException;
-import org.hl7.fhir.model.utilities.formats.FhirFormat;
-import org.hl7.fhir.services.conformance.profile.ProfileUtilities;
-import org.hl7.fhir.model.extensions.ExtensionDefinitions;
-import org.hl7.fhir.model.extensions.ExtensionUtilities;
-import org.hl7.fhir.model.*;
-import org.hl7.fhir.model.core.*;
 import org.hl7.fhir.model.core.Enumerations.BindingStrength;
 import org.hl7.fhir.model.core.StructureDefinition.StructureDefinitionKind;
 import org.hl7.fhir.model.core.ValueSet.ValueSetExpansionContainsComponent;
-import org.hl7.fhir.utilities.*;
+import org.hl7.fhir.model.core.*;
+import org.hl7.fhir.model.extensions.ExtensionDefinitions;
+import org.hl7.fhir.model.extensions.ExtensionUtilities;
+import org.hl7.fhir.model.utilities.formats.FhirFormat;
+import org.hl7.fhir.model.*;
+import org.hl7.fhir.services.conformance.profile.ProfileUtilities;
 import org.hl7.fhir.utilities.ElementDecoration.DecorationType;
 import org.hl7.fhir.utilities.NamedItemList.NamedItem;
 import org.hl7.fhir.utilities.validation.ValidationMessage;
 import org.hl7.fhir.utilities.xhtml.XhtmlComposer;
 import org.hl7.fhir.utilities.xhtml.XhtmlNode;
 import org.hl7.fhir.utilities.xhtml.XhtmlParser;
+import org.hl7.fhir.utilities.*;
 
 import java.io.PrintStream;
 import java.util.*;
@@ -59,6 +59,16 @@ import java.util.*;
  * A resource is nothing but a set of elements, where every element has a 
  * name, maybe a stated type, maybe an id, and either a value or child elements 
  * (one or the other, but not both or neither)
+ * 
+ * <h2>Threads</h2>
+ * <p>The element model is not thread safe for writes, and never will be: an Element, and the tree it's in, is 
+ * built and changed by one thread. The freezing that org.hl7.fhir.model.Base offers, which is how the object 
+ * model is made safe to share between threads, is not an applicable concept here: freeze() and freezeUserData() 
+ * throw an UnsupportedOperationException, and isFrozen() is always false.</p>
+ * 
+ * <p>Don't take it that a tree nobody is changing can be read by more than one thread either: that hasn't been 
+ * reviewed yet, and some of the methods that look like reads write (getChildList() and getComments() create the 
+ * list when there isn't one). See the open issues in org.hl7.fhir.validation.BaseValidator.</p>
  * 
  * @author Grahame Grieve
  *
@@ -192,6 +202,17 @@ public class Element extends Base implements NamedItem {
 		this.type = type;
 		this.value = value;
 	}
+
+  /**
+   * The element model can't be frozen: see the class documentation. This is where freeze() and freezeUserData() 
+   * come through. Unfreezing does nothing, since an Element is never frozen
+   */
+  @Override
+  protected void applyFreezing(Freezing freezing) {
+    if (freezing != Freezing.NONE) {
+      throw new UnsupportedOperationException("An element model Element can't be frozen: the element model is not thread safe for writes, and doesn't support freezing");
+    }
+  }
 
 	public void updateProperty(Property property, SpecialElement special, Property elementProperty) {
 		this.property = property;
@@ -832,8 +853,6 @@ public class Element extends Base implements NamedItem {
 	  }
 	  decorations.add(new ElementDecoration(DecorationType.TYPE, profile.getWebPath(), definition.getPath()));
 	  if (definition.getId() != null && tail(definition.getId()).contains(":")) {
-	    @SuppressWarnings("checkstyle:stringImplicitPatternUsage")
-    //single literal character split
     String[] details = tail(definition.getId()).split(":");
 	    decorations.add(new ElementDecoration(DecorationType.SLICE, null, details[1]));
 	  }
