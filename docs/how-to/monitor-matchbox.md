@@ -238,5 +238,8 @@ Content-Type: application/json
 The calls to an external terminology server are not logged by these loggers: log them in a file with the `txLog`
 parameter, see [Configure a terminology server](configure-terminology-server.md#troubleshoot-the-terminology-calls).
 
-`fhirtest.access` logs the request parameters, among them an `llmApiKey` given in the URL: keep it at `ERROR` if the
-logs are collected.
+`fhirtest.access` logs the request parameters; the value of an `llmApiKey` given in the URL of `$validate` is logged
+as `REDACTED`.
+The traces record it as `REDACTED` too: the default configuration adds `llmApiKey` to
+`otel.instrumentation.sanitization.url.experimental.sensitive-query-parameters`. If you set this property, keep
+`llmApiKey` in the list (the property replaces the default list of OpenTelemetry).
