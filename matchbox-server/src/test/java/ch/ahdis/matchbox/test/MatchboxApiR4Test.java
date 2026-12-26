@@ -8,12 +8,18 @@ import ca.uhn.fhir.jpa.packages.IHapiPackageCacheManager;
 import ca.uhn.fhir.jpa.starter.Application;
 import ca.uhn.fhir.rest.server.McpMatchboxBridge;
 import ch.ahdis.matchbox.engine.MatchboxEngine;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import ch.ahdis.matchbox.examples.ValidateWithHttpClient;
 import ch.ahdis.matchbox.util.MatchboxEngineSupport;
+import ch.ahdis.matchbox.validation.ValidationProvider;
 import ch.ahdis.matchbox.validation.gazelle.models.validation.Input;
 import ch.ahdis.matchbox.validation.gazelle.models.validation.ValidationReport;
 import ch.ahdis.matchbox.validation.gazelle.models.validation.ValidationRequest;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.Nullable;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
@@ -28,6 +34,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.*;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -54,7 +61,9 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT, properties = "spring.ai.mcp.server.enabled=true")
+@SpringBootTest(webEnvironment = WebEnvironment.DEFINED_PORT, properties = {"spring.ai.mcp.server.enabled=true",
+	// no LLM key from the environment of the developer: llmApiKeyFromTheHeader expects none
+	"matchbox.fhir.context.llm.apiKey="})
 @ContextConfiguration(classes = {Application.class})
 @ActiveProfiles({"tests", "test-r4"})
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -255,54 +264,62 @@ class MatchboxApiR4Test {
 		assertSingleError(outcome, "No content provided");
 	}
 
+	private static final String LLM_QUERY = "/fhir/$validate?profile=" + profileCore("Patient")
+		+ "&analyzeErrorsWithLlm=true&llmProvider=unsupported-test-provider&llmModelName=test-model";
+	private static final String LLM_PATIENT = """
+		{"resourceType": "Patient", "gender": "mannlich"}""";
+
 	/**
-	 * The API key of the LLM for one request (#746): read from the header X-LLM-API-Key, and the parameter llmApiKey is
-	 * logged as REDACTED in the access log. An unsupported provider shows whether the key arrived, without calling an
-	 * LLM: with a key the connector fails with "Unsupported LLM provider", without one the configuration is invalid.
+	 * The API key of the LLM for one request is read from the header X-LLM-API-Key (#746). An unsupported provider
+	 * shows whether the key arrived, without calling an LLM: with a key the connector fails with "Unsupported LLM
+	 * provider", without one the configuration is invalid (the test pins the configured key to empty).
 	 */
 	@Test
-	void llmApiKeyFromTheHeaderAndRedactedInTheAccessLog() throws Exception {
-		final String query = "/fhir/$validate?profile=" + profileCore("Patient")
-			+ "&analyzeErrorsWithLlm=true&llmProvider=unsupported-test-provider&llmModelName=test-model";
-		final String patient = """
-			{"resourceType": "Patient", "gender": "mannlich"}""";
-
-		// the key in the header reaches the configuration of the LLM
-		String outcome = this.postValidate(query, patient, "header-key");
+	void llmApiKeyFromTheHeader() throws Exception {
+		String outcome = this.postValidate(LLM_QUERY, LLM_PATIENT, "header-key");
 		assertTrue(outcome.contains("Unsupported LLM provider"), outcome);
 
-		// no key: the configuration is invalid
-		outcome = this.postValidate(query, patient, null);
+		outcome = this.postValidate(LLM_QUERY, LLM_PATIENT, null);
 		assertTrue(outcome.contains("the LLM configuration is invalid"), outcome);
+	}
 
-		// a browser client may send the header (CORS preflight)
-		final HttpRequest preflight = HttpRequest.newBuilder(new URI(TARGET_SERVER + query))
+	/**
+	 * A browser client may send the header X-LLM-API-Key: the CORS preflight allows it (#746).
+	 */
+	@Test
+	void corsAllowsTheLlmApiKeyHeader() throws Exception {
+		final HttpRequest preflight = HttpRequest.newBuilder(new URI(TARGET_SERVER + LLM_QUERY))
 			.method("OPTIONS", HttpRequest.BodyPublishers.noBody())
 			.header("Origin", "http://browser.example.org")
 			.header("Access-Control-Request-Method", "POST")
 			.header("Access-Control-Request-Headers", "content-type,x-llm-api-key")
 			.build();
-		final HttpResponse<String> preflightResponse = this.httpClient.send(preflight, HttpResponse.BodyHandlers.ofString());
-		assertEquals(200, preflightResponse.statusCode(), preflightResponse.body());
-		final String allowedHeaders = preflightResponse.headers().firstValue("Access-Control-Allow-Headers").orElse("");
+		final HttpResponse<String> response = this.httpClient.send(preflight, HttpResponse.BodyHandlers.ofString());
+		assertEquals(200, response.statusCode(), response.body());
+		final String allowedHeaders = response.headers().firstValue("Access-Control-Allow-Headers").orElse("");
 		assertTrue(allowedHeaders.toLowerCase().contains("x-llm-api-key"), allowedHeaders);
+	}
 
-		// the key in the parameter still works, and the access log doesn't contain it
-		final var accessLogger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger("fhirtest.access");
-		final var previousLevel = accessLogger.getLevel();
-		final var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+	/**
+	 * The parameter llmApiKey still works, and the access log records it as REDACTED (#746).
+	 */
+	@Test
+	void llmApiKeyRedactedInTheAccessLog() throws Exception {
+		final var accessLogger = (Logger) LoggerFactory.getLogger("fhirtest.access");
+		final Level previousLevel = accessLogger.getLevel();
+		final var appender = new ListAppender<ILoggingEvent>();
 		appender.start();
 		accessLogger.addAppender(appender);
-		accessLogger.setLevel(ch.qos.logback.classic.Level.INFO);
+		accessLogger.setLevel(Level.INFO);
 		try {
-			outcome = this.postValidate(query + "&llmApiKey=secret-in-the-url", patient, null);
+			final String outcome = this.postValidate(LLM_QUERY + "&llmApiKey=secret-in-the-url", LLM_PATIENT, null);
 			assertTrue(outcome.contains("Unsupported LLM provider"), outcome);
 
 			// the interceptor logs when the processing is completed, which can be just after the response
 			final long deadline = System.currentTimeMillis() + 5000;
 			List<String> lines = List.of();
 			while (System.currentTimeMillis() < deadline) {
-				lines = appender.list.stream().map(ch.qos.logback.classic.spi.ILoggingEvent::getFormattedMessage)
+				lines = appender.list.stream().map(ILoggingEvent::getFormattedMessage)
 					.filter(line -> line.contains("llmApiKey")).toList();
 				if (!lines.isEmpty()) {
 					break;
@@ -318,14 +335,14 @@ class MatchboxApiR4Test {
 		}
 	}
 
-	private String postValidate(final String pathAndQuery, final String body, final @jakarta.annotation.Nullable String llmApiKeyHeader)
+	private String postValidate(final String pathAndQuery, final String body, final @Nullable String llmApiKeyHeader)
 		throws Exception {
 		final var builder = HttpRequest.newBuilder(new URI(TARGET_SERVER + pathAndQuery))
 			.header("Content-Type", "application/fhir+json")
 			.header("Accept", "application/fhir+json")
 			.POST(HttpRequest.BodyPublishers.ofString(body));
 		if (llmApiKeyHeader != null) {
-			builder.header(ch.ahdis.matchbox.validation.ValidationProvider.HEADER_LLM_API_KEY, llmApiKeyHeader);
+			builder.header(ValidationProvider.HEADER_LLM_API_KEY, llmApiKeyHeader);
 		}
 		final HttpResponse<String> response = this.httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
 		assertEquals(200, response.statusCode(), response.body());

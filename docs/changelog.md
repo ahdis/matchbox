@@ -1,7 +1,7 @@
 2026/12/xx Release 5.0.4
 
 - Security: the API key of the LLM for one `$validate` request can be given in the HTTP header `X-LLM-API-Key`, which
-  isn't recorded with the URL; the parameter `llmApiKey` still works, and Matchbox records its value as `REDACTED` in
+  isn't recorded with the URL (browser clients may send it: it is an allowed CORS header); the parameter `llmApiKey` still works, and Matchbox records its value as `REDACTED` in
   the access log (`fhirtest.access`) and in the OpenTelemetry traces (`llmApiKey` is added to
   `otel.instrumentation.sanitization.url.experimental.sensitive-query-parameters` in the default configuration; a
   configuration that sets this property has to add it). Documentation: the guide to the AI analysis gives the API
