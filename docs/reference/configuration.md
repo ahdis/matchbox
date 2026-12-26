@@ -107,12 +107,15 @@ See [Load implementation guides](../how-to/load-implementation-guides.md).
 
 | `llm.provider` | Service                                                                                                                  | `llm.modelName`                                                 |
 |----------------|--------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
-| `openai`       | [OpenAI](https://openai.com/index/openai-api/)                                                                           | A chat model of the provider, e.g. `gpt-4o-mini`                |
-| `anthropic`    | [Anthropic](https://www.anthropic.com/api)                                                                               | A chat model of the provider, e.g. `claude-3-5-sonnet-20241022` |
+| `openai`       | [OpenAI](https://openai.com/index/openai-api/)                                                                           | A chat model of the provider, e.g. `gpt-6-luna`                 |
+| `anthropic`    | [Anthropic](https://www.anthropic.com/api)                                                                               | A chat model of the provider, e.g. `claude-opus-5-5`            |
 | `google`       | [Google AI Gemini](https://ai.google.dev/)                                                                               | A chat model of the provider                                    |
 | `huggingface`  | [Hugging Face Inference Providers](https://huggingface.co/docs/inference-providers), `https://router.huggingface.co/v1` | A chat model available through the router                       |
 
-The model name is passed to the provider as it is: Matchbox does not restrict it. The provider, the model name and the
+The model name is passed to the provider as it is: Matchbox does not restrict it. Providers retire models (OpenAI
+retires `gpt-4o`, `gpt-4o-mini`, `gpt-4.1` and `gpt-4.1-mini` on 14 January 2027): check the deprecations of your
+provider, e.g. [OpenAI](https://developers.openai.com/api/docs/deprecations), and update `llm.modelName` before the
+model is shut down. The provider, the model name and the
 API key are all required; if one of them is missing, the analysis is skipped and the validation result contains a
 warning. They can also be given for a single request, with the `$validate` parameters `llmProvider`, `llmModelName`
 and `llmApiKey`.
@@ -176,7 +179,7 @@ matchbox:
           - "regex:Binding for path (.+) has no source, so can't be checked"
       llm:
         provider: anthropic
-        modelName: claude-3-5-sonnet-20241022
+        modelName: claude-opus-5-5
         # apiKey: set it with the environment variable MATCHBOX_FHIR_CONTEXT_LLM_APIKEY rather than in this file
     validation:
       analyzeErrorsWithLlm: true
