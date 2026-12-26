@@ -1,5 +1,19 @@
 2026/12/xx Release 5.0.4
 
+- Validation: the `ig` parameter of `$validate` (also of the MCP tool `validate-fhir-resource`) and the `ig` input of
+  the ITB API select an engine with the FHIR version of that implementation guide, as a validation without it does
+  (where the profile selects the guide), see [how an engine is
+  chosen](explanation/validation-engines.md#how-an-engine-is-chosen). The engine had the FHIR version of the server:
+  an R5 guide on an R4 server (with `hl7.fhir.r5.core`) was validated with an R4 engine, which reads its resources as
+  R4, an R4 guide on an R5 server with an R5 engine. This also concerns the web UI, which sends `ig` when a guide is
+  selected. A request with `fhirVersion` keeps it if it is another FHIR version than the server's: the web UI sends
+  the server's with every request, so that one gives the FHIR version of the guide. The core API is unchanged (`sv`,
+  otherwise the FHIR version of the first guide). The engines of the guides in `igsPreloaded` are created for the FHIR
+  version of the guide too, so that these requests use them: a preloaded R4B or R5 guide on an R4 server now has an
+  R4B or R5 engine, and may give other validation results
+- Documentation: [Run Matchbox with Docker](how-to/run-with-docker.md#own-application-yaml) has an example of an own
+  `application.yaml`, mounted as a directory or as a single file, with Docker Compose, and how to check that Matchbox
+  has read it (it starts with its defaults, without an error, when `/config` is empty)
 - Build: a `.gitattributes` keeps the Java sources at LF line endings in every working copy, also on Windows with
   `core.autocrlf=true`, as org.hl7.fhir.core does since hapifhir/org.hl7.fhir.core#2958. The guide for the core update
   (`udpatecoreversion.md`) says for which core releases the line endings still have to be converted (#728)

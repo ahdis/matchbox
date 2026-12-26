@@ -4,6 +4,7 @@ import ch.ahdis.matchbox.packages.SharedPackageResourcesCache;
 import java.io.File;
 import java.io.IOException;
 import java.util.*;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -84,6 +85,22 @@ public class MatchboxEngineSupport {
 
 	private record IgOfCanonical(String ig, String fhirVersion) {
 	}
+
+	/**
+	 * The FHIR version of the installed packages of IGs that an engine can be created for, by the IG as
+	 * {@code id#version} (stripped, {@code latest} without a version), so that it is looked up in the database only
+	 * once. Only these are cached, the IGs come from requests. Replaced by an empty map when packages are installed or
+	 * uninstalled.
+	 */
+	private volatile Map<String, String> fhirVersionsOfIgs = new ConcurrentHashMap<>();
+
+	/**
+	 * Creates an engine with the FHIR core package, by the FHIR versions that an engine can be created for.
+	 */
+	private static final Map<String, Callable<MatchboxEngine>> BASE_ENGINES = Map.of(
+		"4.0.1", () -> new MatchboxEngineBuilder().getEngineR4(),
+		"4.3.0", () -> new MatchboxEngineBuilder().getEngineR4B(),
+		"5.0.0", () -> new MatchboxEngineBuilder().getEngineR5());
 
 	/**
 	 * The resources of the packages that are loaded in the engines, shared between the engines as long as one of them
@@ -319,14 +336,7 @@ public class MatchboxEngineSupport {
 														 @Nullable CliContext cliContext,
 														 final boolean create,
 														 final boolean reload) throws MatchboxEngineCreationException {
-		while (!this.isInitialized()) {
-			log.info("ValidationEngine is not yet initialized, waiting for initialization of packages");
-			try {
-				Thread.sleep(2000);
-			} catch (final InterruptedException e) {
-				log.error("error waiting for initialization", e);
-			}
-		}
+		this.awaitInitialized();
 
 		if (!reload && !this.matchboxFhirProperties.getContext().isOnlyOneEngine()) {
 			this.enginesLock.readLock().lock();
@@ -344,6 +354,20 @@ public class MatchboxEngineSupport {
 			return this.getMatchboxEngineNotLocked(canonical, cliContext, create, reload);
 		} finally {
 			this.enginesLock.writeLock().unlock();
+		}
+	}
+
+	/**
+	 * Waits until the packages are installed and the engines are initialized (the 'initialized' flag).
+	 */
+	public void awaitInitialized() {
+		while (!this.isInitialized()) {
+			log.info("ValidationEngine is not yet initialized, waiting for initialization of packages");
+			try {
+				Thread.sleep(2000);
+			} catch (final InterruptedException e) {
+				log.error("error waiting for initialization", e);
+			}
 		}
 	}
 
@@ -459,6 +483,9 @@ public class MatchboxEngineSupport {
 
 			final var preloadedIgs = this.matchboxFhirProperties.getContext().getIgsPreloaded();
 			if (preloadedIgs != null && !preloadedIgs.isEmpty()) {
+				// the base engines of the other FHIR versions, created once for all the preloaded IGs
+				final Map<String, Optional<MatchboxEngine>> baseEngines = new HashMap<>();
+				baseEngines.put(mainEngine.getVersion(), Optional.of(mainEngine));
 				for (final String ig : preloadedIgs) {
 					if (this.matchboxFhirProperties.getContext().isOnlyOneEngine()) {
 						try {
@@ -469,8 +496,18 @@ public class MatchboxEngineSupport {
 					} else {
 						final var cliContextCp = new CliContext(cliContextMain);
 						cliContextCp.setIg(ig); // set the ig in the cliContext that hashCode will be
+						// the engine for the FHIR version of the IG, as for a request with the ig parameter
+						this.findFhirVersionOfIg(ig).ifPresent(cliContextCp::setFhirVersion);
 						if (this.engineCache.fetchEngine(cliContextCp) == null) {
-							final MatchboxEngine created = this.createMatchboxEngine(mainEngine, ig, cliContextCp);
+							final MatchboxEngine baseEngine = baseEngines.computeIfAbsent(
+								cliContextCp.getFhirVersion(), version -> Optional.ofNullable(this.baseEngineFor(cliContextCp)))
+								.orElse(null);
+							if (baseEngine == null) {
+								log.error("No engine preloaded for {}: the base engine for FHIR version {} could not be created",
+											 ig, cliContextCp.getFhirVersion());
+								continue;
+							}
+							final MatchboxEngine created = this.createMatchboxEngine(baseEngine, ig, cliContextCp);
 							this.engineCache.cachePermanentEngine(cliContextCp, created);
 							log.info("Cached validate engine forever {} with parameters {}",
 										(ig != null ? "for " + ig : ""),
@@ -583,37 +620,66 @@ public class MatchboxEngineSupport {
 		log.info("Creating new cached validate engine {} with parameters {}",
 					 (cliRequestedContext.getIg() != null ? "for " + cliRequestedContext.getIg() : ""),
 					 cliRequestedContext.sessionId());
-		MatchboxEngine baseEngine = mainEngine;
-		if (!cliRequestedContext.getFhirVersion().equals(baseEngine.getVersion())) {
-			log.debug("Creating base engine for {} with parameters and fhir Version {}",
-					(cliRequestedContext.getIg() != null ? "for " + cliRequestedContext.getIg() : ""),
-					cliRequestedContext.getFhirVersion());
-			try {
-				switch (cliRequestedContext.getFhirVersion()) {
-					case "5.0.0":
-						baseEngine = new MatchboxEngineBuilder().getEngineR5();
-						break;
-					case "4.3.0":
-						baseEngine = new MatchboxEngineBuilder().getEngineR4B();
-						break;
-					case "4.0.1":
-						baseEngine = new MatchboxEngineBuilder().getEngineR4();
-						break;
-					default:
-						log.error("FHIR version not yet supported in mixed mode, needs to be added for version "
-								+ cliRequestedContext.getFhirVersion());
-						return null;
-				}
-			} catch (final Exception e) {
-				log.error("Error generating matchbox engine", e);
-				return null;
-			}
+		final MatchboxEngine baseEngine = this.baseEngineFor(cliRequestedContext);
+		if (baseEngine == null) {
+			return null;
 		}
 		final var created = this.createMatchboxEngine(baseEngine, cliRequestedContext.getIg(), cliRequestedContext);
 		this.engineCache.cacheTransientEngine(cliRequestedContext, created);
 		// Runtime runtime = Runtime.getRuntime();
 		// runtime.gc();
 		return created;
+	}
+
+	/**
+	 * Returns the engine that the engine for the cliContext is copied from: the main engine, or a new engine if the
+	 * FHIR version of the cliContext is another one. {@code null} if that engine cannot be created.
+	 */
+	private @Nullable MatchboxEngine baseEngineFor(final CliContext cliContext) {
+		if (cliContext.getFhirVersion().equals(mainEngine.getVersion())) {
+			return mainEngine;
+		}
+		log.debug("Creating base engine {} with fhir Version {}",
+					 (cliContext.getIg() != null ? "for " + cliContext.getIg() : ""),
+					 cliContext.getFhirVersion());
+		final Callable<MatchboxEngine> baseEngine = BASE_ENGINES.get(cliContext.getFhirVersion());
+		if (baseEngine == null) {
+			log.error("FHIR version not yet supported in mixed mode, needs to be added for version {}",
+						 cliContext.getFhirVersion());
+			return null;
+		}
+		try {
+			return baseEngine.call();
+		} catch (final Exception e) {
+			log.error("Error generating matchbox engine", e);
+			return null;
+		}
+	}
+
+	/**
+	 * Returns the FHIR version of the installed package of an IG ({@code id#version} or {@code id}), or empty if it
+	 * isn't installed or no engine can be created for its FHIR version. The result is cached until packages are
+	 * installed or uninstalled, unless it is empty.
+	 */
+	public Optional<String> findFhirVersionOfIg(final @Nonnull String ig) {
+		// if packages are installed or uninstalled during the lookup, the result goes to the replaced map
+		final Map<String, String> fhirVersions = this.fhirVersionsOfIgs;
+		final int separator = ig.indexOf('#');
+		final String version = separator < 0 ? "" : ig.substring(separator + 1).strip();
+		final String key = (separator < 0 ? ig : ig.substring(0, separator)).strip() + "#"
+			+ (version.isEmpty() ? "latest" : version);
+		final String cached = fhirVersions.get(key);
+		if (cached != null) {
+			return Optional.of(cached);
+		}
+		final Optional<String> fhirVersion = this.findInstalledPackage(ig)
+			.map(InstalledPackage::fhirVersion)
+			.filter(BASE_ENGINES::containsKey);
+		// a version like 1.0.x isn't cached: there are many ways to write it
+		if (fhirVersion.isPresent() && !version.endsWith(".x")) {
+			fhirVersions.put(key, fhirVersion.get());
+		}
+		return fhirVersion;
 	}
 
 	public String getSessionId(final MatchboxEngine engine) {
@@ -666,6 +732,7 @@ public class MatchboxEngineSupport {
 	 */
 	public void onInstalledPackagesChanged() {
 		this.igsOfCanonicals = new ConcurrentHashMap<>();
+		this.fhirVersionsOfIgs = new ConcurrentHashMap<>();
 	}
 
 	/**

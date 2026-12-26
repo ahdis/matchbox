@@ -14,10 +14,23 @@ hapi:
         name: hl7.fhir.r5.core
         version: 5.0.0
         url: classpath:/hl7.fhir.r5.core.tgz
+      # an R5 package that isn't a core package, for the core API (see MatchboxApiR5onR4Test), and its dependency: the
+      # packages bundled with matchbox-engine, the versions of MatchboxEngine.PACKAGE_R5_TERMINOLOGY and
+      # PACKAGE_R5_UV_EXTENSIONS
+      fhir_terminology_r5:
+        name: hl7.terminology.r5
+        version: 7.5.0
+        url: "classpath:/hl7.terminology.r5#7.5.0.tgz"
+      fhir_extensions_r5:
+        name: hl7.fhir.uv.extensions.r5
+        version: 5.4.1
+        url: "classpath:/hl7.fhir.uv.extensions.r5#5.4.1.tgz"
 matchbox:
   fhir:
     context:
       httpReadOnly: true
+      # the engine of an IG of another FHIR version than the server's, see MatchboxApiR5onR4Test
+      igsPreloaded: hl7.fhir.r5.core#5.0.0
       txServer: http://localhost:${server.port}/matchboxv3/tx
       ssrfProtectionEnabled: false # Needed for the localhost TX URL
       suppressError:
