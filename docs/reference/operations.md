@@ -40,7 +40,7 @@ Content-Type: application/fhir+json
 | `profile`        | 1..1  | The canonical URL of the profile to validate against, with an optional business version (`canonical|version`).                                                      |
 | `ig`             | 0..1  | The implementation guide and its version to use for the validation, e.g. `ch.fhir.ig.ch-core#3.0.0`. The engine has its FHIR version, see [how an engine is chosen](../explanation/validation-engines.md#how-an-engine-is-chosen). |
 | other parameters | 0..1  | Any [validation parameter](configuration.md#validation-parameters), e.g. `txServer`, `analyzeErrorsWithLlm`; it overrides the default value of the configuration.   |
-| `llmProvider`, `llmModelName`, `llmApiKey` | 0..1 | The [LLM](configuration.md#llm) to use for the analysis of this validation, instead of the configured one. |
+| `llmProvider`, `llmModelName`, `llmApiKey` | 0..1 | The [LLM](configuration.md#llm) to use for the analysis of this validation, instead of the configured one. Give the API key in the HTTP header `X-LLM-API-Key` rather than in `llmApiKey`: the URL is commonly logged by proxies (Matchbox records `llmApiKey` as `REDACTED` in its access log and traces). The header wins over the parameter. |
 
 The profiles that can be used are listed as `targetProfile` of the `profile` parameter in the OperationDefinition of
 the operation (`GET [base]/OperationDefinition/-s-validate`), with and without their business version.

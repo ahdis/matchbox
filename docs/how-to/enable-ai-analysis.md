@@ -6,8 +6,8 @@ suggests how to fix them. This guide shows how to enable it. Why and how it work
 
 ## Configure the LLM
 
-Set the provider, the model and your API key in `application.yaml` (the supported providers and models are listed in
-the [configuration reference](../reference/configuration.md#llm)):
+Set the provider and the model in `application.yaml` (the supported providers and models are listed in the
+[configuration reference](../reference/configuration.md#llm)), and give the API key as an environment variable:
 
 ```yaml
 matchbox:
@@ -16,11 +16,15 @@ matchbox:
       llm:
         provider: openai
         modelName: gpt-4o-mini
-        apiKey: sk-xxx
 ```
 
-Don't put the API key in a file under version control: give it as an environment variable instead, e.g.
-`MATCHBOX_FHIR_CONTEXT_LLM_APIKEY`.
+```bash
+docker run -e MATCHBOX_FHIR_CONTEXT_LLM_APIKEY=sk-xxx ...
+```
+
+The key can also be a mounted secret file, see [Protect secrets](secure-production-deployment.md#protect-secrets). It
+works in `application.yaml` too (`matchbox.fhir.context.llm.apiKey`), but don't put it in a file under version control
+or in a Kubernetes ConfigMap.
 
 ## Analyze every failed validation
 
@@ -44,7 +48,16 @@ POST /matchboxv3/fhir/$validate?profile=http://hl7.org/fhir/StructureDefinition/
 
 The request parameter also overrides the configuration the other way round (`analyzeErrorsWithLlm=false`).
 
-The LLM can be chosen per request too, with the parameters `llmProvider`, `llmModelName` and `llmApiKey`.
+The LLM can be chosen per request too, with the parameters `llmProvider` and `llmModelName`, and the API key in the
+HTTP header `X-LLM-API-Key`:
+
+```http
+POST /matchboxv3/fhir/$validate?profile=http://hl7.org/fhir/StructureDefinition/Patient&analyzeErrorsWithLlm=true&llmProvider=openai&llmModelName=gpt-6-luna HTTP/1.1
+X-LLM-API-Key: sk-xxx
+```
+
+The parameter `llmApiKey` works too, but it puts the key in the URL, which proxies in front of Matchbox commonly log.
+Matchbox itself records it as `REDACTED`.
 
 ## Read the analysis
 

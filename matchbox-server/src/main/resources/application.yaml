@@ -107,3 +107,10 @@ logging:
 otel:
   sdk:
     disabled: true
+  instrumentation:
+    sanitization:
+      url:
+        experimental:
+          # The query parameters whose values the traces record as REDACTED: the defaults of the OpenTelemetry
+          # instrumentation (the property replaces them) and the API key of the LLM of $validate (#746)
+          sensitive-query-parameters: AWSAccessKeyId,Signature,X-Amz-Signature,X-Amz-Credential,X-Amz-Security-Token,sig,X-Goog-Signature,llmApiKey

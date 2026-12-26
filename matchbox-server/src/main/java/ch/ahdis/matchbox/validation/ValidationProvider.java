@@ -60,6 +60,13 @@ public class ValidationProvider {
 	public static final String PARAM_LLM_PROVIDER = "llmProvider";
 	public static final String PARAM_LLM_MODEL_NAME = "llmModelName";
 	public static final String PARAM_LLM_API_KEY = "llmApiKey";
+	/**
+	 * The HTTP header with the API key of the LLM for one request. Preferred to the parameter {@link #PARAM_LLM_API_KEY}:
+	 * a header isn't recorded with the URL in access logs, traces and proxy logs (#746).
+	 */
+	public static final String HEADER_LLM_API_KEY = "X-LLM-API-Key";
+	/** The value that replaces the API key of the LLM in the recorded request parameters. */
+	static final String REDACTED = "REDACTED";
 	public static final String OPERATION_VALIDATE = "$validate";
 
 	@Autowired
@@ -109,6 +116,9 @@ public class ValidationProvider {
 	@Operation(name = OPERATION_VALIDATE, manualRequest = true, idempotent = true, returnParameters = {
 		@OperationParam(name = "return", type = IBase.class, min = 1, max = 1)})
 	public IBaseResource validate(final HttpServletRequest theRequest, final RequestDetails theRequestDetails) {
+		// the access log (fhirtest.access) logs the parameters of the RequestDetails: not the API key of the LLM, which
+		// is read from the servlet request
+		redactLlmApiKey(theRequestDetails);
 		try {
 			// validate
 			final var response = this.getValidation(theRequest, theRequestDetails.getResourceName());
@@ -131,6 +141,28 @@ public class ValidationProvider {
 
 			// rethrow the exception
 			throw hapiException;
+		}
+	}
+
+	/**
+	 * The API key of the LLM given with the request: the header {@link #HEADER_LLM_API_KEY}, otherwise the parameter
+	 * {@link #PARAM_LLM_API_KEY}, otherwise {@code null}.
+	 */
+	static @Nullable String llmApiKey(final HttpServletRequest theRequest) {
+		final String header = theRequest.getHeader(HEADER_LLM_API_KEY);
+		if (header != null && !header.isBlank()) {
+			return header;
+		}
+		return theRequest.getParameter(PARAM_LLM_API_KEY);
+	}
+
+	/**
+	 * Replaces the value of the parameter {@link #PARAM_LLM_API_KEY} in the request details, which the access log
+	 * records, with {@link #REDACTED}.
+	 */
+	static void redactLlmApiKey(final RequestDetails theRequestDetails) {
+		if (theRequestDetails.getParameters().containsKey(PARAM_LLM_API_KEY)) {
+			theRequestDetails.addParameter(PARAM_LLM_API_KEY, new String[]{REDACTED});
 		}
 	}
 
@@ -220,8 +252,9 @@ public class ValidationProvider {
 			if (theRequest.getParameter(PARAM_LLM_MODEL_NAME) != null) {
 				llmConnectorConfig.setModelName(theRequest.getParameter(PARAM_LLM_MODEL_NAME));
 			}
-			if (theRequest.getParameter(PARAM_LLM_API_KEY) != null) {
-				llmConnectorConfig.setApiKey(theRequest.getParameter(PARAM_LLM_API_KEY));
+			final String llmApiKey = llmApiKey(theRequest);
+			if (llmApiKey != null) {
+				llmConnectorConfig.setApiKey(llmApiKey);
 			}
 
 			if (!llmConnectorConfig.isValid()) {
