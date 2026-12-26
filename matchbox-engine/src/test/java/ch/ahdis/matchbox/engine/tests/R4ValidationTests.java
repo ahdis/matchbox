@@ -346,6 +346,42 @@ class R4ValidationTests {
 		return errors;
 	}
 
+	/**
+	 * {@code resolve()} and {@code conformsTo()} in {@link MatchboxEngine#evaluateFhirPath}: the host services of the
+	 * validator need a {@code ValidationContext}, which the evaluation didn't give them (NullPointerException).
+	 */
+	@Test
+	void evaluateFhirPathWithResolveAndConformsTo() throws IOException {
+		final String bundle = """
+			{
+			  "resourceType": "Bundle",
+			  "type": "collection",
+			  "entry": [
+			    {
+			      "fullUrl": "http://example.org/fhir/Observation/obs",
+			      "resource": {
+			        "resourceType": "Observation",
+			        "id": "obs",
+			        "status": "final",
+			        "code": { "text": "test" },
+			        "subject": { "reference": "Patient/pat" }
+			      }
+			    },
+			    {
+			      "fullUrl": "http://example.org/fhir/Patient/pat",
+			      "resource": { "resourceType": "Patient", "id": "pat", "gender": "female" }
+			    }
+			  ]
+			}
+			""";
+		assertEquals("female",
+						 this.engine.evaluateFhirPath(bundle, true, "Bundle.entry[0].resource.subject.resolve().gender"));
+		assertEquals("true", this.engine.evaluateFhirPath(bundle, true,
+				"Bundle.entry[1].resource.conformsTo('http://hl7.org/fhir/StructureDefinition/Patient')"));
+		assertEquals("false", this.engine.evaluateFhirPath(bundle, true,
+				"Bundle.entry[1].resource.conformsTo('http://hl7.org/fhir/StructureDefinition/Practitioner')"));
+	}
+
 	private String loadSample(final String filename) throws IOException {
 		return new String(
 			R4ValidationTests.class.getResourceAsStream("/r4-samples/" + filename).readAllBytes()

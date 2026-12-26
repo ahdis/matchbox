@@ -26,6 +26,9 @@
 - matchbox-engine: `FHIRPathHostServices` is no longer a patched copy of the core class: `resolve()` in the Bundle
   (#359) and `conformsTo()` of the FML transforms are in `MatchboxFHIRPathHostServices`, which
   `MatchboxStructureMapUtilities` installs with `StructureMapTools.setHostServices()` (new in core 7.0.11)
+- matchbox-engine: `MatchboxEngine.evaluateFhirPath()` evaluates with a validation context and the settings of the
+  engine: `conformsTo()` threw a NullPointerException, and `resolve()` found no resource (also not in the Bundle of
+  the input)
 - FML transformations: `conformsTo()` in a map run by `transform(String, String)` and its overloads inherited from
   `ValidationEngine`, and by `transformVersion`, validates with the host services of core 7.0.11 that can validate
   (`ValidatingFHIRPathHostServices`, with the default settings of the validator); the other transforms of matchbox
@@ -34,7 +37,9 @@
   system whose content isn't in the engine (`content` `not-present`): since core 7.0.11 the key also contains a hash
   of the content of a code system that is in the engine, which tells two versions apart too. `ValidatorSettingsTest`
   checks that a reference to an example URL isn't fetched with `allowExampleUrls`, and the extensions of the engine and
-  of the parameters; `HTMLClientLoggerTest` the HTML log of the terminology requests
+  of the parameters; `HTMLClientLoggerTest` the HTML log of the terminology requests. `FhirMappingLanguageTests`
+  checks that `conformsTo()` in a map validates with the extension domains of the engine, `R4ValidationTests`
+  `resolve()` and `conformsTo()` in `evaluateFhirPath()`
 - matchbox-engine: `com.github.spotbugs:spotbugs-annotations` is a provided, optional dependency (the core classes
   matchbox patches use `@SuppressFBWarnings`), as in org.hl7.fhir.core; it isn't part of the distributed software
 - matchbox-server: the HTML log of the terminology requests (`txLog` ending in `.html`) is written with the

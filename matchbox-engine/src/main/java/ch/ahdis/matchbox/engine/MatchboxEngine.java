@@ -89,6 +89,7 @@ import org.hl7.fhir.validation.ValidatorSettings;
 import org.hl7.fhir.validation.ValidatorUtils;
 import org.hl7.fhir.validation.service.PassiveExpiringSessionCache;
 import org.hl7.fhir.validation.instance.InstanceValidator;
+import org.hl7.fhir.validation.instance.utils.ValidationContext;
 import org.hl7.fhir.validation.service.model.InstanceValidatorParameters;
 
 import ch.ahdis.matchbox.engine.cli.VersionUtil;
@@ -1408,9 +1409,23 @@ public class MatchboxEngine extends ValidationEngine {
 		FHIRPathEngine fpe = this.getValidator(null).getFHIRPathEngine();
 		Element e = Manager.parseSingle(this.getContext(), new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
 				(inputJson ? FhirFormat.JSON : FhirFormat.XML));
-		//ExpressionNode exp = fpe.parse(expression);
-		return fpe.evaluateToString(e, expression);
-		//return fpe.evaluateToString(new ValidatorHostContext(this.getContext(), e), e, e, e, exp);
+		// the host services of the validator (resolve(), conformsTo()) need a ValidationContext, with the input as the
+		// resource and the settings of the engine
+		setParentsForValidator(e, null);
+		final var frame = new ValidationFrame(this.getValidatorSettings(), new ValidatorSession(), new ArrayList<>());
+		final var valContext = new ValidationContext(frame, e);
+		return fpe.evaluateToString(valContext, e, e, e, fpe.parse(expression));
+	}
+
+	/**
+	 * Sets the parents the validator navigates (resolve() goes up to the Bundle), as {@code InstanceValidator} does
+	 * before it validates.
+	 */
+	private static void setParentsForValidator(final Element element, final @Nullable Element parent) {
+		element.setParentForValidator(parent);
+		for (final Element child : element.getChildList()) {
+			setParentsForValidator(child, element);
+		}
 	}
 
 

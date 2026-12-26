@@ -23,6 +23,7 @@ package ch.ahdis.matchbox.engine.tests;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,6 +37,7 @@ import org.hl7.fhir.exceptions.FHIRFormatError;
 import org.hl7.fhir.r4.formats.XmlParser;
 import org.hl7.fhir.r4.model.Bundle;
 import org.hl7.fhir.r4.model.CapabilityStatement;
+import org.hl7.fhir.r4.model.Enumerations.AdministrativeGender;
 import org.hl7.fhir.r4.model.ExplanationOfBenefit;
 import org.hl7.fhir.r4.model.Observation;
 import org.hl7.fhir.r4.model.Patient;
@@ -160,6 +162,26 @@ class FhirMappingLanguageTests {
 		assertEquals("Patient", res.getResourceType().name());
 		Patient patient = (Patient) res;
 		assertEquals("MALE", patient.getGender().name());
+	}
+
+	/**
+	 * {@code conformsTo()} in a map validates with the settings of the engine (MatchboxFHIRPathHostServices), not with
+	 * the default settings of the validator: an extension of an allowed domain makes the Patient conform.
+	 */
+	@Test
+	void testConformsToWithTheSettingsOfTheEngine() throws FHIRException, IOException {
+		MatchboxEngine engine = new MatchboxEngine(FhirMappingLanguageTests.engine);
+		engine.setAnyExtensionsAllowed(false);
+		engine.getExtensionDomains().clear();
+		engine.addCanonicalResource(engine.parseMap(getFileAsStringFromResources("/conformsto.map")));
+		final String patient = getFileAsStringFromResources("/pat-unknown-ext.json");
+
+		Patient result = (Patient) engine.transformToFhir(patient, true, "http://ahdis.ch/matchbox/fml/conformsto");
+		assertNull(result.getGender(), "an extension that isn't defined or allowed: doesn't conform");
+
+		engine.getExtensionDomains().add("http://matchbox.health/test");
+		result = (Patient) engine.transformToFhir(patient, true, "http://ahdis.ch/matchbox/fml/conformsto");
+		assertEquals(AdministrativeGender.MALE, result.getGender(), "the domain of the extension is allowed: conforms");
 	}
 
 	@Test
