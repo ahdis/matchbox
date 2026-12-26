@@ -125,6 +125,10 @@ class Issue721Test {
 			TerminologyCache.PERMANENT);
 		cacheV1.save();
 		assertEquals(SAVED_BY_V1, contextV1.validateCode(options, coding, null).getMessage());
+		// another engine with the same version reads the saved result from the folder
+		final MatchboxEngine otherV1 = this.engineWithCodeSystemWithoutContent("1.0.0");
+		otherV1.useTxCacheFolder(folder.toString());
+		assertEquals(SAVED_BY_V1, otherV1.getContext().validateCode(options, coding, null).getMessage());
 
 		final MatchboxEngine engineV2 = this.engineWithCodeSystemWithoutContent("2.0.0");
 		engineV2.useTxCacheFolder(folder.toString());
@@ -184,6 +188,10 @@ class Issue721Test {
 			true, true);
 		cacheV1.save();
 		assertEquals(Boolean.TRUE, contextV1.subsumes(options, parent, child));
+		// another engine with the same version reads the saved result from the folder
+		final MatchboxEngine otherV1 = this.engineWithCodeSystemWithoutContent("1.0.0");
+		otherV1.useTxCacheFolder(folder.toString());
+		assertEquals(Boolean.TRUE, otherV1.getContext().subsumes(options, parent, child));
 
 		final MatchboxEngine engineV2 = this.engineWithCodeSystemWithoutContent("2.0.0");
 		engineV2.useTxCacheFolder(folder.toString());

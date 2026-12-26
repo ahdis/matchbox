@@ -25,6 +25,8 @@ public class HTMLClientLogger extends BaseClientLogger {
 	private static final Logger log = LoggerFactory.getLogger(HTMLClientLogger.class);
 	/** as before in matchbox (upstream: 1000000): Prism highlights every body in the browser */
 	private static final int MAX_REQUEST_BODY = 100000;
+	/** the largest body that is parsed for the summary of a $validate-code request (it is parsed on the request thread) */
+	private static final int MAX_SUMMARY_BODY = 1000000;
 	private static final String HEADER = """
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/prism.min.js" integrity="sha512-HiD3V4nv8fcjtouznjT9TqDNDm1EXngV331YGbfVGeKUoH+OLkRTCMzA34ecjlgSQZpdHZupdSrqHY+Hz3l6uQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.30.0/components/prism-json.min.js" integrity="sha512-QXFMVAusM85vUYDaNgcYeU3rzSlc+bTV4JvkfJhjxSHlQEo+ig53BtnGkvFTiNJh8D+wv6uWAQ2vJaVmxe8d3w==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -98,13 +100,15 @@ pre code { font-size: 13px !important; line-height: 1.3 !important; }
 			b.append("</code></pre>").append(EOLN);
 
 			try {
-				if (url.contains("/ValueSet/$validate-code")) {
+				if (body.length > MAX_SUMMARY_BODY) {
+					// no summary
+				} else if (url.contains("/ValueSet/$validate-code")) {
 					this.debugVSValidateCode(b, body, id);
 				} else if (url.contains("/CodeSystem/$validate-code")) {
 					this.debugCSValidateCode(b, body, id);
 				}
 			} catch (final Exception e) {
-				log.debug("Unable to summarize the request {}: {}", id, e.getMessage());
+				log.warn("Unable to summarize the request {}: {}", id, e.getMessage());
 			}
 		} else if (url.endsWith("/metadata")) {
 			b.append(summary(id, "<strong>CapabilityStatement</strong>"));
