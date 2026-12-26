@@ -1,5 +1,11 @@
 2026/12/xx Release 5.0.4
 
+- Security: the API key of the LLM for one `$validate` request can be given in the HTTP header `X-LLM-API-Key`, which
+  isn't recorded with the URL; the parameter `llmApiKey` still works, and Matchbox records its value as `REDACTED` in
+  the access log (`fhirtest.access`) and in the OpenTelemetry traces (`llmApiKey` is added to
+  `otel.instrumentation.sanitization.url.experimental.sensitive-query-parameters` in the default configuration; a
+  configuration that sets this property has to add it). Documentation: the guide to the AI analysis gives the API
+  key as an environment variable first (#746)
 - Upgrade to FHIR Core [7.0.11](https://github.com/hapifhir/org.hl7.fhir.core/releases/tag/7.0.11) (from 7.0.10),
   e.g. regexes in content are checked for catastrophic backtracking (ReDoS) without running them; the status of what
   a resource depends on (draft, active, retired, experimental) is checked; `ImplementationGuide.global` is ignored, a
