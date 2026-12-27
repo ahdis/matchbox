@@ -204,7 +204,7 @@ The file must stay readable by the user that runs Matchbox in the container (the
 
 **Prefer the server's LLM key, or the header, to the request parameter.** Configure the key on the server (see
 [Enable the AI analysis of validation results](enable-ai-analysis.md)); to give one for a single request, use the HTTP
-header `X-LLM-API-Key`. The `$validate` parameter `llmApiKey` is sent in the URL, which proxies commonly log; Matchbox
+header `Matchbox-LLM-API-Key`. The `$validate` parameter `llmApiKey` is sent in the URL, which proxies commonly log; Matchbox
 itself records it as `REDACTED` in its access log and traces.
 
 **Don't expose the Actuator endpoints** `heapdump` and `env`, see [Restrict access](#restrict-access).

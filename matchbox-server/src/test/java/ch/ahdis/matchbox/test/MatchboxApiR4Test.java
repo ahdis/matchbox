@@ -270,7 +270,7 @@ class MatchboxApiR4Test {
 		{"resourceType": "Patient", "gender": "mannlich"}""";
 
 	/**
-	 * The API key of the LLM for one request is read from the header X-LLM-API-Key (#746). An unsupported provider
+	 * The API key of the LLM for one request is read from the header Matchbox-LLM-API-Key (#746). An unsupported provider
 	 * shows whether the key arrived, without calling an LLM: with a key the connector fails with "Unsupported LLM
 	 * provider", without one the configuration is invalid (the test pins the configured key to empty).
 	 */
@@ -284,7 +284,7 @@ class MatchboxApiR4Test {
 	}
 
 	/**
-	 * A browser client may send the header X-LLM-API-Key: the CORS preflight allows it (#746).
+	 * A browser client may send the header Matchbox-LLM-API-Key: the CORS preflight allows it (#746).
 	 */
 	@Test
 	void corsAllowsTheLlmApiKeyHeader() throws Exception {
@@ -292,12 +292,12 @@ class MatchboxApiR4Test {
 			.method("OPTIONS", HttpRequest.BodyPublishers.noBody())
 			.header("Origin", "http://browser.example.org")
 			.header("Access-Control-Request-Method", "POST")
-			.header("Access-Control-Request-Headers", "content-type,x-llm-api-key")
+			.header("Access-Control-Request-Headers", "content-type,matchbox-llm-api-key")
 			.build();
 		final HttpResponse<String> response = this.httpClient.send(preflight, HttpResponse.BodyHandlers.ofString());
 		assertEquals(200, response.statusCode(), response.body());
 		final String allowedHeaders = response.headers().firstValue("Access-Control-Allow-Headers").orElse("");
-		assertTrue(allowedHeaders.toLowerCase().contains("x-llm-api-key"), allowedHeaders);
+		assertTrue(allowedHeaders.toLowerCase().contains("matchbox-llm-api-key"), allowedHeaders);
 	}
 
 	/**
