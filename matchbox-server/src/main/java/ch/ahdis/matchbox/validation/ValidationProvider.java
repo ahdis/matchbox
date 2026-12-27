@@ -64,7 +64,7 @@ public class ValidationProvider {
 	 * The HTTP header with the API key of the LLM for one request. Preferred to the parameter {@link #PARAM_LLM_API_KEY}:
 	 * a header isn't recorded with the URL in access logs, traces and proxy logs (#746).
 	 */
-	public static final String HEADER_LLM_API_KEY = "X-LLM-API-Key";
+	public static final String HEADER_LLM_API_KEY = "Matchbox-LLM-API-Key";
 	/** The value that replaces the API key of the LLM in the recorded request parameters. */
 	static final String REDACTED = "REDACTED";
 	public static final String OPERATION_VALIDATE = "$validate";

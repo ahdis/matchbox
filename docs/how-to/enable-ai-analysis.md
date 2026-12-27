@@ -49,11 +49,11 @@ POST /matchboxv3/fhir/$validate?profile=http://hl7.org/fhir/StructureDefinition/
 The request parameter also overrides the configuration the other way round (`analyzeErrorsWithLlm=false`).
 
 The LLM can be chosen per request too, with the parameters `llmProvider` and `llmModelName`, and the API key in the
-HTTP header `X-LLM-API-Key`:
+HTTP header `Matchbox-LLM-API-Key`:
 
 ```http
 POST /matchboxv3/fhir/$validate?profile=http://hl7.org/fhir/StructureDefinition/Patient&analyzeErrorsWithLlm=true&llmProvider=openai&llmModelName=gpt-6-luna HTTP/1.1
-X-LLM-API-Key: sk-xxx
+Matchbox-LLM-API-Key: sk-xxx
 ```
 
 The parameter `llmApiKey` works too, but it puts the key in the URL, which proxies in front of Matchbox commonly log.
