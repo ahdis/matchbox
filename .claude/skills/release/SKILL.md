@@ -80,3 +80,31 @@ The Docker workflow (`googleregistry.yml`, named after the Google Artifact Regis
 the image to `ghcr.io/ahdis/matchbox` (check it with `docker buildx imagetools inspect ghcr.io/ahdis/matchbox:vX.Y.Z`),
 builds it with an SBOM attestation and uploads the SBOM of the server to the release (asset
 `matchbox-server-X.Y.Z.cdx.json`, check it with `gh release view`).
+
+## 4. Inform the FOPH about a security release
+
+The FOPH (BAG) builds `matchbox-ch-elm` on the matchbox image. The process agreed with them:
+
+1. ahdis scans matchbox twice a day and informs S&O through the Infreport mailbox (`infreport@bag.admin.ch`) when a
+   new HIGH or CRITICAL issue appears.
+2. ahdis makes a new version as soon as the patches are available and informs S&O through the same mailbox that a new
+   version is available, with a short explanation of what triggered the change.
+3. S&O forwards the information to the responsible person, who decides how `matchbox-ch-elm` is rebuilt and deployed.
+
+So when a release fixes or mitigates a HIGH or CRITICAL vulnerability (a CVE in the changelog section of the version, a
+release made because of a Trivy or Dependabot finding), prepare the e-mail of step 2 once the Docker image is
+published. A release without such a change needs no e-mail, and a release candidate only if the user asks for it.
+
+- Create it as a **draft** to `infreport@bag.admin.ch` (Gmail `create_draft`, with the signature) and give the user the
+  link: the user reviews and sends it, never send it yourself. Without the Gmail tool, give the text in the reply.
+- In German with Swiss spelling (`ss`, no `ß`), plain text, short. Subject e.g.
+  `Matchbox X.Y.Z verfügbar: behebt CVE-YYYY-NNNNN`.
+- Content: the new version with the link to the release and the Docker tag; the trigger (CVE id, severity, the
+  affected component, e.g. the JDK of the base image or a dependency, and why matchbox is exposed); whether it is the
+  fix or only a mitigation, and what is still open; what can be done on running deployments without the new image, if
+  anything. Say whether the scans reported the issue or it was assessed from a public disclosure.
+- Only state what is verified, and don't announce further versions the user hasn't decided on.
+
+The same mailbox gets the e-mail of step 1 when a new HIGH or CRITICAL issue is found and no patch is available yet
+(what is affected, the exposure, an immediate measure, the state of the patches): prepare it as a draft in the same way
+when the user asks for it.
