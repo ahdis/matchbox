@@ -30,5 +30,5 @@ matchbox:
       txServer: http://tx.fhir.org
       llm:
         provider: openai
-        modelName: gpt-4o-mini
+        modelName: gpt-6-luna
         apiKey: sk-xxx
