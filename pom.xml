@@ -186,6 +186,12 @@
                 <artifactId>opennlp-tools</artifactId>
                 <version>2.5.10</version>
             </dependency>
+            <!-- Force reactor-core >= 3.8.7 to fix CVE-2026-47863 and CVE-2026-47857 (transitive via spring-ai-model of the MCP server) -->
+            <dependency>
+                <groupId>io.projectreactor</groupId>
+                <artifactId>reactor-core</artifactId>
+                <version>3.8.10</version>
+            </dependency>
             <!-- Force guava >= 33.7.2 to fix CVE-2026-102554 (transitive via HAPI FHIR and FHIR Core) -->
             <dependency>
                 <groupId>com.google.guava</groupId>

@@ -75,6 +75,10 @@
   OpenAI retires on 14 January 2027, and `claude-sonnet-5-6` instead of the retired `claude-3-5-sonnet-20241022`), and
   the configuration reference says to check the deprecations of the provider; matchbox passes the model name to the
   provider as it is, so no code changes (#641)
+- Security: reactor-core 3.8.10 (from 3.8.6, through Spring AI of the MCP server) fixes CVE-2026-47863 and
+  CVE-2026-47857 (both MEDIUM, denial of service in the `bufferTimeout` and `windowTimeout` operators)
+- Documentation: the sample configuration `with-oneengine` has no placeholder for the API key of the LLM, which is set
+  as the environment variable `MATCHBOX_FHIR_CONTEXT_LLM_APIKEY` (#746)
 
 2026/12/22 Release 5.0.3
 
