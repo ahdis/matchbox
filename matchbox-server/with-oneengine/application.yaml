@@ -31,4 +31,4 @@ matchbox:
       llm:
         provider: openai
         modelName: gpt-6-luna
-        apiKey: sk-xxx
+        # the API key: set the environment variable MATCHBOX_FHIR_CONTEXT_LLM_APIKEY, don't put it in this file
