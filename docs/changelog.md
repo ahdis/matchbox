@@ -1,4 +1,4 @@
-2026/12/xx Release 5.0.4
+2026/12/28 Release 5.0.4
 
 - Security: the API key of the LLM for one `$validate` request can be given in the HTTP header `Matchbox-LLM-API-Key`,
   which isn't recorded with the URL (browser clients may send it: it is an allowed CORS header); the parameter
